@@ -29,6 +29,7 @@ const spriteId = thing.spriteIds[index]
 |---|---|---|
 | `spriteIndex(layout, at)` | Index into a thing's sprite list for a frame, pattern, layer and part | `ThingType::getSpriteIndex` |
 | `partOffset(w, h)` | Pixel offset of a part of a multi-tile thing; parts extend up and left of the bottom-right anchor | |
+| `itemPatterns(layout, item, place)` | Which of the four rules below an item follows, and its pattern: count, hook, fluid, then position | `Item::calculatePatterns` |
 | `positionPatterns(layout, x, y, z)` | Default pattern by map position (grounds, walls) | `Item::calculatePatterns`, fallback |
 | `stackablePatterns(layout, count)` | Pattern by count on a 4×2 grid: 1-4, 5-9, 10-24, 25-49, 50+ | `Item::calculatePatterns`, stackables |
 | `fluidPatterns(layout, color)` | Pattern by fluid color for splashes and fluid containers | `Item::calculatePatterns`, fluids |

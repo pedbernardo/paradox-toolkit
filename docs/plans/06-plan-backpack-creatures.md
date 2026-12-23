@@ -37,7 +37,7 @@ Smaller pages (lossless WebP saves 26% but decodes 1.6x slower and needs an enco
 
 **Objective:** One function decides which cell of its grid an item shows.
 
-**Status:** `not started`
+**Status:** `completed`
 
 ### Deliverables
 
@@ -51,7 +51,7 @@ Smaller pages (lossless WebP saves 26% but decodes 1.6x slower and needs an enco
 
 - `itemPatterns` follows `Item::calculatePatterns` of the three OTClients branch by branch
 
-@@
+**Commit strategy:** per phase.
 
 ---
 
