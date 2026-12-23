@@ -1,0 +1,62 @@
+{
+  "name": "@paradoxlab/pmap",
+  "version": "0.0.0",
+  "private": false,
+  "description": "The .pmap map format: reads and writes maps as typed columns, and converts them from OTBM.",
+  "keywords": [
+    "OTServer",
+    "binary",
+    "map",
+    "otbm",
+    "pmap",
+    "toolkit"
+  ],
+  "license": "MIT",
+  "author": "Pedro Bernardo <pedrovbernardo@gmail.com>",
+  "bin": {
+    "pmap": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./convert": {
+      "import": "./dist/convert.js",
+      "types": "./dist/convert.d.ts"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:cov": "vitest run --coverage",
+    "test:local": "vitest run --config vitest.local.config.ts",
+    "bench": "node --import tsx/esm bench/pmap.bench.ts"
+  },
+  "dependencies": {
+    "@paradoxlab/otb": "workspace:*",
+    "@paradoxlab/otbm": "workspace:*",
+    "@paradoxlab/utils": "workspace:*",
+    "commander": "catalog:"
+  },
+  "devDependencies": {
+    "@paradoxlab/fixtures": "workspace:*",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "fast-check": "catalog:",
+    "tsup": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
