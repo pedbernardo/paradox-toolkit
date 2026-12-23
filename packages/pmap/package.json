@@ -1,6 +1,6 @@
 {
   "name": "@paradoxlab/pmap",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": false,
   "description": "The .pmap map format: reads and writes maps as typed columns, and converts them from OTBM.",
   "keywords": [
