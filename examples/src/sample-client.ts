@@ -37,7 +37,8 @@ const layout = {
 
 /**
  * A tiny client: grass (cid 100) and a stackable gold coin (cid 101) whose 4x2 patterns show 1, 2,
- * 3, 4, 5, 10, 25 and 50 coins, as the real client does.
+ * 3, 4, 5, 10, 25 and 50 coins, as the real client does. Creature 128 has a sprite and an outfit mask
+ * for each of its four directions.
  */
 export function sampleClient(): { dat: DatFile; spr: SprFile; otb: OtbFile } {
   const things: Thing[] = [
@@ -48,14 +49,21 @@ export function sampleClient(): { dat: DatFile; spr: SprFile; otb: OtbFile } {
       flags: { stackable: true },
       layout: { ...layout, patternX: 4, patternY: 2 },
       spriteIds: [1, 2, 3, 4, 5, 6, 7, 8]
+    },
+    {
+      cid: 128,
+      group: 'creatures',
+      flags: {},
+      layout: { ...layout, patternX: 4, layers: 2 },
+      spriteIds: [8, 1, 7, 2, 6, 3, 5, 4]
     }
   ]
   const dat: DatFile = {
     version: 860,
     signature: 0x2,
-    counts: { itemsMaxCid: 101, creatures: 0, effects: 0, missiles: 0 },
+    counts: { itemsMaxCid: 101, creatures: 128, effects: 0, missiles: 0 },
     things,
-    get: (_group, cid) => things.find((t) => t.cid === cid),
+    get: (group, cid) => things.find((t) => t.group === group && t.cid === cid),
     entries: () => things
   }
   const items = [

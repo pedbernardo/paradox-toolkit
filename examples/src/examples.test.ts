@@ -3,7 +3,7 @@ import { loadPack } from '@paradoxlab/backpack/load'
 import { Otbm, compareOtbm } from '@paradoxlab/otbm'
 import { addTileWithComposer } from './otbm-compose.js'
 import { buildAssetPack } from './pack-build.js'
-import { drawStack } from './pack-load.js'
+import { drawStack, outfitPicture } from './pack-load.js'
 import { sampleClient } from './sample-client.js'
 import { suggestCodec } from './otbm-detect-codec.js'
 import { setActionId } from './otbm-edit.js'
@@ -56,7 +56,8 @@ describe('pack examples run against the sample client', () => {
     const json: Record<string, string> = {
       'pack.json': JSON.stringify(files.manifest),
       'items.json': JSON.stringify(files.items),
-      'render.json': JSON.stringify(files.render)
+      'render.json': JSON.stringify(files.render),
+      'creatures.json': JSON.stringify(files.groups.creatures)
     }
     return async (path: string) => new TextEncoder().encode(json[path])
   }
@@ -78,5 +79,16 @@ describe('pack examples run against the sample client', () => {
     expect(drawStack(pack, 2148, 1)!.source.w).toBe(4)
     expect(drawStack(pack, 102, 1)!.source.w).toBe(32)
     expect(drawStack(pack, 9999, 1)).toBeUndefined()
+  })
+
+  it('pack-load finds an outfit and its mask, of the same size', async () => {
+    const reader = memoryReader(await buildAssetPack(sampleClient()))
+    const pack = await loadPack(reader, { parts: ['creatures'] })
+    // Looking south, sprite 6 (24x24) under a mask of sprite 3 (12x12), which takes its rectangle.
+    expect(outfitPicture(pack, 128, 2)).toMatchObject({
+      base: { page: 0, w: 24, h: 24 },
+      mask: { page: 0, w: 24, h: 24 }
+    })
+    expect(outfitPicture(pack, 129, 2)).toBeUndefined()
   })
 })

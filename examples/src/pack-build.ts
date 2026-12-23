@@ -4,7 +4,7 @@ import type { DatFile } from '@paradoxlab/dat'
 import type { OtbFile } from '@paradoxlab/otb'
 import type { SprFile } from '@paradoxlab/spr'
 
-/** Builds an Asset Pack and, given a directory, writes pack.json, items.json, render.json and the pages. */
+/** Builds an Asset Pack and, given a directory, writes its JSON files and pages. */
 export async function buildAssetPack(
   client: { dat: DatFile; spr: SprFile; otb: OtbFile },
   out?: string

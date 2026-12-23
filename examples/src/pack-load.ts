@@ -10,6 +10,27 @@ export type DrawCall = {
   at: { x: number; y: number }
 }
 
+type Rectangle = DrawCall['source'] & { page: number }
+
+function rectangleOf(pack: AssetPack, frame: number): Rectangle | undefined {
+  const f = pack.frames
+  if (f === null || frame === 0) return undefined // frame 0 is empty: nothing to draw
+  return { page: f.page[frame]!, x: f.x[frame]!, y: f.y[frame]!, w: f.w[frame]!, h: f.h[frame]! }
+}
+
+/** The standing picture of a one-tile outfit, and the mask that says where its colors go. */
+export function outfitPicture(pack: AssetPack, creature: number, direction: number) {
+  const look = pack.creatures?.get(creature)
+  if (look === undefined) return undefined
+  const at = { frame: 0, patternX: direction, patternY: 0, patternZ: 0, w: 0, h: 0 }
+  const index = spriteIndex(look.layout, at)
+  return {
+    base: rectangleOf(pack, look.frame(index) ?? 0),
+    // As large as the base, so a shader reads both over the same quad.
+    mask: rectangleOf(pack, look.mask(index) ?? 0)
+  }
+}
+
 /** What a renderer draws for a stack of `count` items with this sid on one tile. */
 export function drawStack(pack: AssetPack, sid: number, count: number): DrawCall | undefined {
   const item = pack.items?.get(sid)
