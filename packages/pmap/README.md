@@ -1,0 +1,91 @@
+# @paradoxlab/pmap
+
+[![npm](https://img.shields.io/npm/v/@paradoxlab/pmap.svg)](https://www.npmjs.com/package/@paradoxlab/pmap)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE)
+
+A map format for game servers and editors. A `.pmap` is converted once from an OTBM and read whole into typed arrays, with no object per tile: a map of 9.5 million tiles reads in about 0.4 s.
+
+- **Items by sid**, in the order of the original map, with their amount (count of a stackable, color of a fluid).
+- **Checked on reading:** a truncated, altered or oversized file is an error, never half a map.
+- **Room to grow:** a reader skips the sections it does not know, and names them.
+- **The root entry knows no OTServer format.** Only `/convert` and the command line load the OTBM reader.
+
+## Installation
+
+```bash
+npm install @paradoxlab/pmap
+```
+
+## Converting a map
+
+```bash
+npx pmap convert --otbm map.otbm --otb items.otb --out map.pmap
+```
+
+`--otb` is required for OTBM v1, which stores counts that only the item file tells apart. `--text` names the encoding of the town names when it is not windows-1252.
+
+The converter tells what it leaves out, by kind and count:
+
+```
+map.pmap: 525175 tiles, 586588 items, 3 towns, OTB 1.3, 0.33 MB in 0.3 s
+Left out, since a .pmap does not hold it:
+  attribute:depotId: 62
+  attribute:houseDoorId: 180
+```
+
+Version 1 holds tiles, their flags, items, amounts and towns. Other item attributes, container contents, houses, waypoints and spawns are left for later versions, as new sections.
+
+From code, `convertOtbm` returns the map and the same list:
+
+```ts
+import { inlineCountOf } from '@paradoxlab/otb'
+import { convertOtbm } from '@paradoxlab/pmap/convert'
+
+const { map, omissions } = convertOtbm(otbmBytes, { hasInlineCount: inlineCountOf(otb) })
+```
+
+## Reading
+
+```ts
+import { readFile } from 'node:fs/promises'
+import { inflateSync } from 'node:zlib'
+import { PmapTileFlag, readPmap } from '@paradoxlab/pmap'
+
+const { map } = await readPmap(await readFile('map.pmap'), {
+  inflate: (data, size) => inflateSync(data, { maxOutputLength: size })
+})
+
+const { tiles, items } = map
+for (let t = 0; t < tiles.count; t++) {
+  const isSafe = (tiles.flags[t]! & PmapTileFlag.ProtectionZone) !== 0
+  // The tile is at tiles.x[t], tiles.y[t], tiles.z[t], and its items are these:
+  for (let i = tiles.itemStart[t]!; i < tiles.itemStart[t + 1]!; i++) {
+    items.sid[i]
+    items.amount[i] // 0 for an item without one
+  }
+}
+```
+
+In a browser, pass `inflateWeb` instead. Compression is a parameter so the package brings no Node module along; `size` lets it stop a file that inflates past what it declared. `maxBytes` (1 GiB by default) is the most a map may take uncompressed.
+
+A sid means something only within its OTB lineage, `map.lineage`: compare it with the one of your items (`checkCompatibility` of `@paradoxlab/backpack/load` does).
+
+`map.chunks` groups the tiles in squares of 32 by 32 of one floor: chunk `c` holds the tiles from `tileStart[c]` to `tileStart[c + 1] - 1`. Tiles are ordered by floor, chunk row, chunk column, row and column.
+
+## Writing
+
+```ts
+import { deflateSync } from 'node:zlib'
+import { PmapTileFlag, createPmapBuilder, writePmap } from '@paradoxlab/pmap'
+
+const builder = createPmapBuilder()
+builder.tile(1000, 1000, 7, PmapTileFlag.ProtectionZone) // tiles in any order
+builder.item(106)
+builder.item(2148, 50)
+builder.town({ id: 1, name: 'Thais', x: 1000, y: 1000, z: 7 })
+const map = builder.build({ lineage: { otbMajor: 1, otbMinor: 3 }, width: 2048, height: 2048 })
+
+const bytes = await writePmap(map, { deflate: (data) => deflateSync(data) })
+```
+
+The same map gives the same bytes before compression, whatever order its tiles came in. The layout is in [BINARY-FORMATS.md](../../docs/BINARY-FORMATS.md#pmap---our-map-format), and timings in [results/perf.md](results/perf.md).

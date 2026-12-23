@@ -6,7 +6,7 @@ This file provides guidance to Claude Code when working with code in this reposi
 
 - [docs/PNPM.md](docs/PNPM.md) - pnpm workspaces, catalog usage, and publish flow
 - [docs/SCHEMAS.md](docs/SCHEMAS.md) - `content.json` and `sprites.json` schema reference
-- [docs/BINARY-FORMATS.md](docs/BINARY-FORMATS.md) - on-disk layout of `.dat`, `.spr`, `.otb`, and `.otbm`
+- [docs/BINARY-FORMATS.md](docs/BINARY-FORMATS.md) - on-disk layout of `.dat`, `.spr`, `.otb`, `.otbm`, and `.pmap`
 - [docs/plans/README.md](docs/plans/README.md) - plan naming, lifecycle, phase structure, commit strategy
 
 ## Commands
@@ -52,6 +52,7 @@ Git hooks (Lefthook): pre-commit runs `lint-staged` (oxfmt + oxlint --fix on sta
 
 ```
 @paradoxlab/backpack  → @paradoxlab/dat, @paradoxlab/otb, @paradoxlab/spr
+@paradoxlab/pmap      → @paradoxlab/utils; /convert and the CLI also → @paradoxlab/otb, @paradoxlab/otbm
 @paradoxlab/dat       → @paradoxlab/utils
 @paradoxlab/spr       → @paradoxlab/utils
 @paradoxlab/otb       → @paradoxlab/utils
@@ -60,7 +61,7 @@ Git hooks (Lefthook): pre-commit runs `lint-staged` (oxfmt + oxlint --fix on sta
 @paradoxlab/appearance → (none)
 ```
 
-`@paradoxlab/backpack` builds Asset Packs, item content and sprite atlases (CLI + API) and loads packs in browsers (`/load`). `@paradoxlab/appearance` holds the pure visual rules of thing types (sprite index, patterns, elevation). The other five are pure parsers/writers.
+`@paradoxlab/backpack` builds Asset Packs, item content and sprite atlases (CLI + API) and loads packs in browsers (`/load`). `@paradoxlab/appearance` holds the pure visual rules of thing types (sprite index, patterns, elevation). `@paradoxlab/pmap` owns our map format: its root entry reaches no OTServer parser (a test holds it), and `/convert` turns an OTBM into a `.pmap`. The other five are pure parsers/writers.
 
 ### Package anatomy
 

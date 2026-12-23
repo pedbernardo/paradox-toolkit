@@ -33,6 +33,7 @@
 | [`@paradoxlab/spr`](packages/spr/README.md) | [![npm](https://img.shields.io/npm/v/@paradoxlab/spr.svg)](https://www.npmjs.com/package/@paradoxlab/spr) | `.spr` parser and writer (sprites, RLE decompression) |
 | [`@paradoxlab/otb`](packages/otb/README.md) | [![npm](https://img.shields.io/npm/v/@paradoxlab/otb.svg)](https://www.npmjs.com/package/@paradoxlab/otb) | `items.otb` parser and writer (OTServer item metadata) |
 | [`@paradoxlab/otbm`](packages/otbm/README.md) | [![npm](https://img.shields.io/npm/v/@paradoxlab/otbm.svg)](https://www.npmjs.com/package/@paradoxlab/otbm) | Lossless `.otbm` reader and writer (OTServer map format), streaming |
+| [`@paradoxlab/pmap`](packages/pmap/README.md) | [![npm](https://img.shields.io/npm/v/@paradoxlab/pmap.svg)](https://www.npmjs.com/package/@paradoxlab/pmap) | The `.pmap` map format: maps as typed columns, and a converter from OTBM |
 | [`@paradoxlab/appearance`](packages/appearance/README.md) | [![npm](https://img.shields.io/npm/v/@paradoxlab/appearance.svg)](https://www.npmjs.com/package/@paradoxlab/appearance) | Visual rules of thing types: sprite index, patterns, elevation, animation phase |
 | [`@paradoxlab/backpack`](packages/backpack/README.md) | [![npm](https://img.shields.io/npm/v/@paradoxlab/backpack.svg)](https://www.npmjs.com/package/@paradoxlab/backpack) | Build tool: Asset Packs (items by sid, composed frames, atlas pages) and a browser loader; item content and sprite atlases |
 

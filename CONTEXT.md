@@ -65,6 +65,24 @@ _Avoid_: producer, stream (overloaded with byte streams)
 An **Event source** that turns an editable map plus its **Source layout** into **OTBM events**, keeping unedited areas in their original order and placing new tiles in canonical areas.
 _Avoid_: layout writer
 
+### Our map format
+
+**`.pmap`**:
+A map in the format of the Paradox projects: tiles and items as columns, by **sid**, within one **OTB lineage**. Converted from an OTBM, never back to one.
+_Avoid_: map export, compiled map
+
+**Map chunk**:
+A square of 32 by 32 tiles of one floor; the unit a `.pmap` is ordered by.
+_Avoid_: area (that is the 256 by 256 tile area of an OTBM), sector
+
+**Amount**:
+The one number that changes how an item looks and what it is worth on a tile: the count of a stackable or the color of a fluid. 0 when the item has none.
+_Avoid_: count (only for stackables), subtype
+
+**Omission**:
+Something of an OTBM that a `.pmap` does not hold, told by the converter with its kind and how many there were.
+_Avoid_: warning, loss
+
 ### Assets
 
 **Asset Pack**:

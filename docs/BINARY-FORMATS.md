@@ -1,6 +1,6 @@
 # Binary formats
 
-This document describes the on-disk layout of the four binary formats parsed and written by paradox-toolkit: `.dat`, `.spr`, `items.otb`, and `.otbm`. It is intended as a reference for contributors and for consumers who need to understand what the parsers produce and why.
+This document describes the on-disk layout of the binary formats parsed and written by paradox-toolkit: `.dat`, `.spr`, `items.otb`, `.otbm`, and our own `.pmap`. It is intended as a reference for contributors and for consumers who need to understand what the parsers produce and why.
 
 All multi-byte integers are **little-endian** unless otherwise noted.
 
@@ -12,6 +12,7 @@ All multi-byte integers are **little-endian** unless otherwise noted.
 - [SPR - Sprite image data](#spr---sprite-image-data)
 - [OTB - Item metadata](#otb---item-metadata)
 - [OTBM - Map data](#otbm---map-data)
+- [PMAP - Our map format](#pmap---our-map-format)
 - [Shared primitives](#shared-primitives)
 
 ---
@@ -480,6 +481,53 @@ Attributes carry no length, so the first unknown attribute ends parsing: `@parad
 [escU16: y]
 [escU8: z]
 ```
+
+---
+
+## PMAP - Our map format
+
+Read and written by `@paradoxlab/pmap`; the reasons are in [ADR 0005](adr/0005-pmap-format.md). Version 1.
+
+A file is a header, a table of sections, a checksum, and the sections one after another, with nothing between or after them. Each section is compressed on its own (zlib's deflate). For the same map, everything before compression is the same bytes.
+
+### Header and section table
+
+| Offset | Size | Type | Description |
+|--------|------|------|-------------|
+| 0 | 4 | ASCII | `PMAP` |
+| 4 | 2 | u16 | Version: 1 |
+| 6 | 2 | u16 | Reserved, 0 |
+| 8 | 4 | u32 | OTB major of the sids |
+| 12 | 4 | u32 | OTB minor of the sids |
+| 16 | 2 | u16 | Declared width |
+| 18 | 2 | u16 | Declared height |
+| 20 | 4 | u32 | Number of sections |
+| 24 | 12 each | | Per section: tag (4 ASCII), stored size (u32), uncompressed size (u32) |
+| after | 4 | u32 | CRC-32 of every byte before it |
+
+A reader skips a tag it does not know, so new content is a new section and not a new version. The version changes only when an existing section does.
+
+### `CHNK`: the chunks (exactly one)
+
+`count` (u32), chunks per block (u32), then 11 bytes per chunk: x and y in chunks (u16 each), floor (u8), tiles (u16, 1 to 1024), items (u32). A chunk is 32 by 32 tiles of one floor, and only those with a tile are listed, by floor, then y, then x.
+
+### `TILE`: a block of tiles (one per run of chunks)
+
+The chunks of `CHNK` in order, as many per block as it says; the last block takes the rest. Fields come one after another, each for the whole block. Tiles go chunk by chunk and by row, then column, inside each.
+
+| Field | Size | Description |
+|---|---|---|
+| Presence | 128 per chunk | One bit per cell, `row * 32 + column`, lowest bit first |
+| Items per tile | u16 per tile | |
+| Sids | u16 per item | In the order of the map |
+| Flags | u32 count, then that many u32 tile indexes, then as many u32 values | Only tiles whose flags are not 0; indexes within the block, rising |
+| Amounts | u32 count, then that many u32 item indexes, then as many u8 values | Only items whose amount is not 0; likewise |
+
+Flags are the ones of the OTBM: protection zone (1), no PvP (4), no logout (8), PvP zone (16), refresh (32).
+
+### `TOWN`: the towns (exactly one)
+
+`count` (u32), then per town: id (u32), temple x and y (u16 each) and floor (u8), and the name (u16 length in bytes, UTF-8).
 
 ---
 

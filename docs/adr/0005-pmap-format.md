@@ -27,7 +27,7 @@ Measured on the 7.72 map (1,191 chunks) and on the stress map (16,176 chunks, 9.
 
 - **One stream per chunk**: rejected. It is a fifth larger, and thousands of small streams were the slowest to inflate, as the editor had already found when saving.
 - **One stream for the file**: the smallest and fastest, but it needs the whole map in one buffer and closes the door on loading by region.
-- **Blocks of 4,096 chunks** (chosen): the 7.72 map is one block, the stress map four, each at most 57 MB before items; a reader that wants a region finds its block from the directory.
+- **Blocks of 4,096 chunks** (chosen): the 7.72 map is one block and the stress map four, 7.74 MB in all; a reader that wants a region finds its block from the directory.
 - **Low and high bytes of the sids apart**: rejected. It made both maps 6 to 11% larger.
 - **JSON in columns**, as in the Asset Pack: rejected. A pack has thousands of rows; this map has millions.
 

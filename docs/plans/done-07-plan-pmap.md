@@ -10,6 +10,14 @@ This plan follows the conventions described in [docs/plans/README.md](README.md)
 - Consumers: `../paradox-lab` (its server loads the 7.72 map from it, needs this now) and `../mapeditor` (exports it in its 0.3)
 - `../mapeditor/packages/core/src/model/chunk.ts`: the chunk model this layout follows
 
+## As built
+
+- **Checks:** a CRC-32 covers the header and the table, and zlib's own checksum each section. In the tests, every cut and every altered byte is refused, except the padding bits at the end of a deflate stream, which change nothing.
+- **Amount 0 is none.** An OTBM can store a count of 0; no fixture does.
+- **A tile given twice is an error**, in the builder and so in the converter; no fixture has one.
+- **Validated** on the 12 maps of the fixtures, tile by tile, item by item, against the OTBM.
+- **Commit strategy:** phases 1 and 2 together, since a format is proven by reading it back; the others per phase.
+
 ## Not in this plan
 
 Item attributes, container contents, houses, waypoints and spawns (reported by the converter, future sections); loading by region; writing OTBM from a `.pmap`; moving the editor's chunk model here.
@@ -20,7 +28,7 @@ Item attributes, container contents, houses, waypoints and spawns (reported by t
 
 **Objective:** A map in columns, always in the one order of the format, whatever order its tiles come in.
 
-**Status:** `not started`
+**Status:** `completed`
 
 ### Deliverables
 
@@ -37,7 +45,7 @@ Item attributes, container contents, houses, waypoints and spawns (reported by t
 
 **Objective:** A `.pmap` reads back as the map that was written, and a bad file is always an error.
 
-**Status:** `not started`
+**Status:** `completed`
 
 ### Deliverables
 
@@ -53,7 +61,7 @@ Item attributes, container contents, houses, waypoints and spawns (reported by t
 
 **Objective:** An OTBM becomes a `.pmap`, and whatever is left out is told.
 
-**Status:** `not started`
+**Status:** `completed`
 
 ### Deliverables
 
@@ -70,7 +78,7 @@ Item attributes, container contents, houses, waypoints and spawns (reported by t
 
 **Objective:** Proven on real maps, measured, documented, ready to publish.
 
-**Status:** `not started`
+**Status:** `completed`
 
 ### Deliverables
 
