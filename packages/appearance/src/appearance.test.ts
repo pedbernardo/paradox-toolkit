@@ -4,6 +4,7 @@ import {
   accumulateElevation,
   fluidPatterns,
   hangablePatterns,
+  itemPatterns,
   legacyAnimationPhase,
   partOffset,
   positionPatterns,
@@ -121,6 +122,45 @@ describe('patterns', () => {
     expect(hangablePatterns(three, null).patternX).toBe(0)
     expect(hangablePatterns(layout({ patternX: 2 }), 'east').patternX).toBe(0)
     expect(hangablePatterns(layout({ patternX: 1 }), 'south').patternX).toBe(0)
+  })
+})
+
+describe('itemPatterns', () => {
+  const plain = { stackable: false, hangable: false, fluid: false, amount: 0 }
+  const place = { x: 13, y: 7, z: 7, hook: null }
+  const cell = (patternX: number, patternY: number, patternZ = 0) => ({
+    patternX,
+    patternY,
+    patternZ
+  })
+
+  test('picks by count, hook, fluid color or map position', () => {
+    const grid = layout({ patternX: 4, patternY: 2 })
+    expect(itemPatterns(grid, { ...plain, stackable: true, amount: 7 }, place)).toEqual(cell(0, 1))
+    expect(itemPatterns(grid, { ...plain, fluid: true, amount: 6 }, place)).toEqual(cell(2, 1))
+    expect(itemPatterns(grid, plain, place)).toEqual(cell(1, 1))
+    const wall = layout({ patternX: 3 })
+    const hung = { ...plain, hangable: true }
+    expect(itemPatterns(wall, hung, { ...place, hook: 'south' })).toEqual(cell(1, 0))
+    expect(itemPatterns(wall, hung, { ...place, hook: 'east' })).toEqual(cell(2, 0))
+  })
+
+  test('a hangable without a hook shows its first cell, wherever it lies', () => {
+    const hung = { ...plain, hangable: true }
+    expect(itemPatterns(layout({ patternX: 3 }), hung, place)).toEqual(cell(0, 0))
+  })
+
+  test('count comes before the hook, and the hook before the fluid', () => {
+    const grid = layout({ patternX: 4, patternY: 2 })
+    const all = { stackable: true, hangable: true, fluid: true, amount: 6 }
+    const onWall = { ...place, hook: 'east' as const }
+    expect(itemPatterns(grid, all, onWall)).toEqual(cell(0, 1))
+    expect(itemPatterns(grid, { ...all, stackable: false }, onWall)).toEqual(cell(2, 0))
+  })
+
+  test('a stackable without a count grid goes by map position', () => {
+    const grid = layout({ patternX: 3, patternY: 2 })
+    expect(itemPatterns(grid, { ...plain, stackable: true, amount: 50 }, place)).toEqual(cell(1, 1))
   })
 })
 

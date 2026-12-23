@@ -28,3 +28,21 @@ export type Patterns = {
 }
 
 export type Hook = 'south' | 'east' | null
+
+/** What decides the picture of an item, besides where it lies. */
+export type ItemTraits = {
+  readonly stackable: boolean
+  readonly hangable: boolean
+  /** A splash or a fluid container. */
+  readonly fluid: boolean
+  /** Count of a stackable or color of a fluid; 0 for the others. */
+  readonly amount: number
+}
+
+export type ItemPlace = {
+  readonly x: number
+  readonly y: number
+  readonly z: number
+  /** The hook of the wall on the same tile; south when it has both. */
+  readonly hook: Hook
+}

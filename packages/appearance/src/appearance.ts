@@ -1,4 +1,11 @@
-import type { Hook, Patterns, SpriteCoordinates, SpriteLayout } from './types.js'
+import type {
+  Hook,
+  ItemPlace,
+  ItemTraits,
+  Patterns,
+  SpriteCoordinates,
+  SpriteLayout
+} from './types.js'
 
 /** Tile size in pixels. */
 export const TILE_PIXELS = 32
@@ -38,14 +45,16 @@ export function positionPatterns(layout: SpriteLayout, x: number, y: number, z: 
   }
 }
 
+const hasCountGrid = (layout: SpriteLayout): boolean =>
+  layout.patternX === 4 && layout.patternY === 2
+
 /**
  * Stackable items with a 4x2 pattern grid pick the sprite by count:
  * 1-4 -> x = count - 1; then 5-9, 10-24, 25-49 and 50+ on the second row.
  * Other layouts use the first cell.
  */
 export function stackablePatterns(layout: SpriteLayout, count: number): Patterns {
-  const hasCountGrid = layout.patternX === 4 && layout.patternY === 2
-  if (!hasCountGrid || count <= 0) return FIRST_CELL
+  if (!hasCountGrid(layout) || count <= 0) return FIRST_CELL
   if (count < 5) return { patternX: count - 1, patternY: 0, patternZ: 0 }
   if (count < 10) return { patternX: 0, patternY: 1, patternZ: 0 }
   if (count < 25) return { patternX: 1, patternY: 1, patternZ: 0 }
@@ -69,6 +78,18 @@ export function hangablePatterns(layout: SpriteLayout, hook: Hook): Patterns {
   if (hook === 'south' && hasSouthColumn) return { patternX: 1, patternY: 0, patternZ: 0 }
   if (hook === 'east' && hasEastColumn) return { patternX: 2, patternY: 0, patternZ: 0 }
   return FIRST_CELL
+}
+
+/**
+ * Which cell of its grid an item shows (otclient `Item::calculatePatterns`): by count, then by the
+ * hook it hangs on, then by fluid color, and by map position for everything else, which includes a
+ * stackable without a count grid.
+ */
+export function itemPatterns(layout: SpriteLayout, item: ItemTraits, place: ItemPlace): Patterns {
+  if (item.stackable && hasCountGrid(layout)) return stackablePatterns(layout, item.amount)
+  if (item.hangable) return hangablePatterns(layout, place.hook)
+  if (item.fluid) return fluidPatterns(layout, item.amount)
+  return positionPatterns(layout, place.x, place.y, place.z)
 }
 
 /** Elevation after stacking an item that raises the tile by `itemElevation` pixels. */

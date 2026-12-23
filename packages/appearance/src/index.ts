@@ -5,10 +5,18 @@ export {
   accumulateElevation,
   fluidPatterns,
   hangablePatterns,
+  itemPatterns,
   legacyAnimationPhase,
   partOffset,
   positionPatterns,
   spriteIndex,
   stackablePatterns
 } from './appearance.js'
-export type { Hook, Patterns, SpriteCoordinates, SpriteLayout } from './types.js'
+export type {
+  Hook,
+  ItemPlace,
+  ItemTraits,
+  Patterns,
+  SpriteCoordinates,
+  SpriteLayout
+} from './types.js'
