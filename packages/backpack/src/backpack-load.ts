@@ -15,7 +15,7 @@ import type {
   RenderJson
 } from './types.js'
 
-export const PACK_SCHEMA = '1.0.0'
+export const PACK_SCHEMA = '1.1.0'
 
 const utf8 = new TextDecoder()
 

@@ -1,12 +1,10 @@
-import type { AtlasImage, AtlasLayout, AtlasOptions, FrameColumns } from './types.js'
+import type { AtlasImage, AtlasLayout, AtlasOptions, AtlasRect, FrameColumns } from './types.js'
 
 const DEFAULT_PAGE_SIZE = 4096
 const DEFAULT_PADDING = 1
 
-type Rect = { x: number; y: number; w: number; h: number }
-
 /** The non-transparent rectangle of an image; `w = h = 0` when every pixel is transparent. */
-function boundsOf(image: AtlasImage): Rect {
+export function boundsOf(image: AtlasImage): AtlasRect {
   const { width, height, rgba } = image
   let minX = width
   let minY = height
@@ -28,12 +26,16 @@ function boundsOf(image: AtlasImage): Rect {
 /**
  * Lays images out in pages no larger than `maxPageSize` and draws one page at a time, so a large
  * atlas never holds more than one page of pixels. Without trimming, same-size images go on a grid;
- * otherwise rectangles go on shelves, by priority (lower first), then tallest first.
+ * otherwise rectangles go on shelves, by priority (lower first), then tallest first. `rectOf` gives
+ * the rectangle of an image that must not be trimmed to its own pixels.
  */
 export function packAtlas(
   ids: readonly number[],
   imageOf: (id: number) => AtlasImage,
-  options: AtlasOptions & { priorityOf?: (id: number) => number } = {}
+  options: AtlasOptions & {
+    priorityOf?: (id: number) => number
+    rectOf?: (id: number) => AtlasRect | undefined
+  } = {}
 ): AtlasLayout {
   const pageSize = options.maxPageSize ?? DEFAULT_PAGE_SIZE
   const padding = options.padding ?? DEFAULT_PADDING
@@ -50,10 +52,11 @@ export function packAtlas(
     offsetX: [],
     offsetY: []
   }
-  const source: Rect[] = []
+  const source: AtlasRect[] = []
   for (const id of ids) {
     const image = imageOf(id)
-    const rect = trim ? boundsOf(image) : { x: 0, y: 0, w: image.width, h: image.height }
+    const own = trim ? boundsOf(image) : { x: 0, y: 0, w: image.width, h: image.height }
+    const rect = (trim ? options.rectOf?.(id) : undefined) ?? own
     if (rect.w > pageSize || rect.h > pageSize) {
       throw new RangeError(`Image ${id} (${rect.w}x${rect.h}) does not fit a ${pageSize}px page`)
     }

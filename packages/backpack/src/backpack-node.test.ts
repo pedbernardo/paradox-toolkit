@@ -46,6 +46,10 @@ describe('backpack-node', () => {
     expect(readFileSync(join(dir, 'page-0.png'))).toEqual(Buffer.from(files.pages[0]!))
     const pack = await loadPack(fsReader(dir))
     expect(pack.manifest).toEqual(files.manifest)
+    expect(readFileSync(join(dir, 'group-page-0.png'))).toEqual(Buffer.from(files.groupPages[0]!))
+    expect(JSON.parse(readFileSync(join(dir, 'creatures.json'), 'utf8'))).toEqual(
+      files.groups.creatures
+    )
     expect(pack.items!.get(2004)!.name).toBe('gold coin')
     await expect(fsReader(dir)('missing.json')).rejects.toThrow('Asset pack file not found')
   })

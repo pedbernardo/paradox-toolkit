@@ -1,8 +1,10 @@
 import type { SprFile } from '@paradoxlab/spr'
+import { boundsOf } from './backpack-atlas.js'
 import { StackOrder } from './backpack-flags.js'
 import type {
   AppearanceColumns,
   AtlasImage,
+  AtlasRect,
   ComposedAppearances,
   RenderAppearanceColumns
 } from './types.js'
@@ -78,15 +80,33 @@ function emptyColumns(): RenderAppearanceColumns {
   }
 }
 
+const imageOfPixels = (rgba: Uint8Array): AtlasImage => ({ width: SIZE, height: SIZE, rgba })
+
+/** The smallest rectangle around both; an empty one adds nothing. */
+function unionOf(a: AtlasRect, b: AtlasRect): AtlasRect {
+  if (a.w === 0) return b
+  if (b.w === 0) return a
+  const x = Math.min(a.x, b.x)
+  const y = Math.min(a.y, b.y)
+  const right = Math.max(a.x + a.w, b.x + b.w)
+  const bottom = Math.max(a.y + a.h, b.y + b.h)
+  return { x, y, w: right - x, h: bottom - y }
+}
+
 /**
  * Composes the layers of the given appearance rows into frames: one frame per sprite index of a
  * single-layer layout. Frames with the same layer sprites are shared, and fully transparent ones
  * become frame 0.
+ *
+ * With `masks`, the second layer is not composed: it says where the colors of an outfit go, known
+ * only when drawing. It becomes a frame of its own in `maskIds`, over the same rectangle as the
+ * frame it colors, so frames are then shared by the pair of sprites.
  */
 export function composeAppearances(
   source: AppearanceColumns,
   rows: readonly number[],
-  spr: SprFile
+  spr: SprFile,
+  { masks = false }: { masks?: boolean } = {}
 ): ComposedAppearances {
   const out = emptyColumns()
   const tuples: (number | readonly number[])[] = [0]
@@ -94,6 +114,9 @@ export function composeAppearances(
   const frameOfSprite = new Map<number, number>()
   const frameOfTuple = new Map<string, number>()
   const coverages: Coverage[] = [Coverage.Empty]
+  const maskIds: number[] = []
+  const maskedFrameOfPair = new Map<string, number>()
+  const rects = new Map<number, AtlasRect>()
 
   const pixelsOf = (id: number): Uint8Array | undefined =>
     id === 0 ? undefined : spr.get(id)?.rgba
@@ -118,8 +141,34 @@ export function composeAppearances(
     return frame
   }
 
+  /** The frame of a base sprite under a mask; the mask is always the next frame. */
+  const maskedFrameOf = (base: number, mask: number, priority: number): number => {
+    const key = `${base},${mask}`
+    const known = maskedFrameOfPair.get(key)
+    if (known !== undefined) return known
+    // The base may have no pixel of its own: it still takes a frame, so that the pair has a place.
+    const pair = [base, mask].map((id) => pixelsOf(id) ?? new Uint8Array(PIXELS * 4))
+    const [baseRect, maskRect] = pair.map((rgba) => boundsOf(imageOfPixels(rgba)))
+    const rect = unionOf(baseRect!, maskRect!)
+    const frame = tuples.length
+    ;[base, mask].forEach((id, index) => {
+      rects.set(tuples.length, rect)
+      tuples.push(id)
+      priorities.push(priority)
+      coverages.push(coverageOf(pair[index]!))
+    })
+    maskedFrameOfPair.set(key, frame)
+    return frame
+  }
+  const isBlank = (id: number): boolean => {
+    const rgba = pixelsOf(id)
+    return rgba === undefined || coverageOf(rgba) === Coverage.Empty
+  }
+
   for (const row of rows) {
     const layers = source.layers[row]!
+    if (masks && layers > 2)
+      throw new RangeError(`Appearance ${source.cid[row]!} has ${layers} layers: expected a mask`)
     const parts = source.width[row]! * source.height[row]!
     const cells =
       source.patternX[row]! * source.patternY[row]! * source.patternZ[row]! * source.frames[row]!
@@ -136,7 +185,12 @@ export function composeAppearances(
       const tuple: number[] = []
       for (let layer = 0; layer < layers; layer++)
         tuple.push(source.spriteIds[spriteStart + (cell * layers + layer) * parts + part] ?? 0)
-      const frame = frameOf(tuple, priority)
+      const [base = 0, mask = 0] = tuple
+      const isMasked = masks && !isBlank(mask)
+      const frame = isMasked
+        ? maskedFrameOf(base, mask, priority)
+        : frameOf(masks ? [base] : tuple, priority)
+      if (masks) maskIds.push(isMasked ? frame + 1 : 0)
       opaque &&= coverages[frame] === Coverage.Opaque
       out.frameIds.push(frame)
     }
@@ -160,12 +214,14 @@ export function composeAppearances(
 
   return {
     appearances: out,
+    maskIds,
     frameCount: tuples.length - 1,
     imageOf(frame): AtlasImage {
       const tuple = tuples[frame]!
-      const rgba = typeof tuple === 'number' ? pixelsOf(tuple)! : composed(tuple)
-      return { width: SIZE, height: SIZE, rgba }
+      const rgba = typeof tuple === 'number' ? pixelsOf(tuple) : composed(tuple)
+      return imageOfPixels(rgba ?? new Uint8Array(PIXELS * 4))
     },
-    priorityOf: (frame) => priorities[frame]!
+    priorityOf: (frame) => priorities[frame]!,
+    rectOf: (frame) => rects.get(frame)
   }
 }

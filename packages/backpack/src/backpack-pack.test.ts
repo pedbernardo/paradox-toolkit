@@ -27,7 +27,7 @@ describe('buildPack', () => {
       frames: pack.render.frames.page.length
     })
     expect(pack.manifest).toMatchObject({
-      schema: '1.0.0',
+      schema: '1.1.0',
       client: 860,
       dat: '4C2C7993',
       spr: '12345678',
@@ -68,6 +68,48 @@ describe('buildPack', () => {
     const page = readPng(pack.pages[frames.page[f]!]!)
     expect(page.width).toBe(pack.manifest.pages[frames.page[f]!]!.width)
     expect(page.rgba[(frames.y[f]! * page.width + frames.x[f]!) * 4]).toBe(4)
+  })
+
+  it('puts creatures, effects and missiles on pages of their own, listed apart', async () => {
+    const pack = await build()
+    expect(pack.manifest.groups).toEqual({
+      creatures: { appearances: 2, frames: 4 }, // empty, base and mask, base alone
+      effects: { appearances: 1, frames: 3 },
+      missiles: { appearances: 1, frames: 8 }
+    })
+    expect(pack.manifest.pages.every((page) => page.file.startsWith('page-'))).toBe(true)
+    expect(pack.manifest.groupPages!.map((page) => page.file)).toEqual(['group-page-0.png'])
+    expect(pack.groupPages).toHaveLength(1)
+  })
+
+  it('draws an outfit mask over the same rectangle as its base', async () => {
+    const pack = await build()
+    const { appearances: a, frames: f } = pack.groups.creatures!
+    expect(a.cid).toEqual([1, 128])
+    expect(a.frameStart).toEqual([0, 1])
+    expect(a.frameIds).toEqual([0, 1, 3])
+    expect(a.maskIds).toEqual([0, 2, 0])
+    // Sprites 2 and 5 are 4x4 blocks at (2, 2) and (5, 5): together, 7x7 from (2, 2).
+    for (const frame of [1, 2])
+      expect([f.w[frame], f.h[frame], f.offsetX[frame], f.offsetY[frame]]).toEqual([7, 7, 2, 2])
+    const page = readPng(pack.groupPages[0]!)
+    const red = (frame: number, x: number, y: number) =>
+      page.rgba[((f.y[frame]! + y) * page.width + f.x[frame]! + x) * 4]
+    expect([red(1, 0, 0), red(1, 6, 6)]).toEqual([2, 0])
+    expect([red(2, 0, 0), red(2, 6, 6)]).toEqual([0, 5])
+  })
+
+  it('builds only the groups asked for, and the same items with or without them', async () => {
+    const all = await build()
+    const options = { dat: syntheticDat(), spr: syntheticSpr(), otb: syntheticOtb(), deflate }
+    const none = await buildPack({ ...options, maxPageSize: 64, groups: [] })
+    expect([none.groups, none.groupPages, none.manifest.groups]).toEqual([{}, [], {}])
+    expect(none.items).toEqual(all.items)
+    expect(none.render).toEqual(all.render)
+    expect(none.pages).toEqual(all.pages)
+    const effects = await buildPack({ ...options, groups: ['effects'] })
+    expect(Object.keys(effects.groups)).toEqual(['effects'])
+    expect(effects.groups.effects!.appearances.cid).toEqual([1])
   })
 
   it('declares sid = cid without an OTB', async () => {

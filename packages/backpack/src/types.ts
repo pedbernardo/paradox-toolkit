@@ -126,6 +126,14 @@ export type AtlasImage = {
   readonly rgba: Uint8Array
 }
 
+/** A rectangle inside an image. */
+export type AtlasRect = {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}
+
 /** Where every image goes, and the pages drawn one at a time on demand. */
 export type AtlasLayout = {
   readonly frames: FrameColumns
@@ -287,6 +295,37 @@ export type RenderJson = {
   readonly frames: RenderFrameColumns
 }
 
+/** What a pack carries besides items; the names are the ones of `content.json`. */
+export type PackGroup = 'creatures' | 'effects' | 'missiles'
+
+/** Creatures, one row per client id, with the outfit mask apart from the layer it colors. */
+export type CreatureColumns = RenderAppearanceColumns & {
+  /**
+   * Row in the frame table of the mask of each entry of `frameIds`, 0 for none. A mask has the very
+   * rectangle of its frame, and its pixels are raw: yellow for the head, red for the body, green
+   * for the legs and blue for the feet.
+   */
+  readonly maskIds: number[]
+}
+
+export type CreaturesJson = {
+  readonly appearances: CreatureColumns
+  readonly frames: RenderFrameColumns
+}
+
+/** The files of the groups, by group; their frames point at `PackManifest.groupPages`. */
+export type PackGroupFiles = {
+  readonly creatures?: CreaturesJson
+  readonly effects?: RenderJson
+  readonly missiles?: RenderJson
+}
+
+export type PackPage = {
+  readonly file: string
+  readonly width: number
+  readonly height: number
+}
+
 export type PackManifest = {
   readonly schema: string
   readonly client: number
@@ -295,21 +334,28 @@ export type PackManifest = {
   readonly spr: string
   /** `null` when the pack was built without an OTB: then every item has sid = cid. */
   readonly lineage: OtbLineage | null
-  readonly pages: readonly {
-    readonly file: string
-    readonly width: number
-    readonly height: number
-  }[]
+  /** Pages of the item frames. */
+  readonly pages: readonly PackPage[]
   readonly counts: { readonly items: number; readonly appearances: number; readonly frames: number }
+  /** The groups in the pack and their sizes; absent before schema 1.1.0. */
+  readonly groups?: {
+    readonly [G in PackGroup]?: { readonly appearances: number; readonly frames: number }
+  }
+  /** Pages of the group frames, shared by the groups; absent before schema 1.1.0. */
+  readonly groupPages?: readonly PackPage[]
 }
 
-/** A built Asset Pack in memory: `pack.json`, `items.json`, `render.json` and the PNG pages. */
+/** A built Asset Pack in memory: the manifest, the JSON files and the PNG pages. */
 export type AssetPackFiles = {
   readonly manifest: PackManifest
   readonly items: ItemColumns
   readonly render: RenderJson
   /** Encoded PNGs, named by `manifest.pages[i].file`. */
   readonly pages: readonly Uint8Array[]
+  /** Creatures, effects and missiles, as asked in `PackOptions.groups`. */
+  readonly groups: PackGroupFiles
+  /** Encoded PNGs, named by `manifest.groupPages[i].file`. */
+  readonly groupPages: readonly Uint8Array[]
 }
 
 export type PackOptions = {
@@ -321,6 +367,8 @@ export type PackOptions = {
   maxPageSize?: number
   /** Transparent pixels between frames (default 0; 1 or more for renderers that sample linearly). */
   padding?: number
+  /** Groups to build besides the items (default all three; `[]` for items only). */
+  groups?: readonly PackGroup[]
 }
 
 /** Reads one pack file by its path relative to the pack, e.g. `pack.json`. */
@@ -398,10 +446,14 @@ export type Compatibility =
 /** Composed appearances and their unique frames, before packing (internal to the pack build). */
 export type ComposedAppearances = {
   readonly appearances: RenderAppearanceColumns
+  /** Mask per entry of `frameIds`, 0 for none; empty unless masks were asked for. */
+  readonly maskIds: number[]
   /** Frames are 1..count; 0 is the empty frame and is never packed. */
   readonly frameCount: number
   /** The frame's 32x32 pixels, composed on demand. */
   imageOf(frame: number): AtlasImage
   /** 0 for frames used by grounds or borders (packed first), 1 otherwise. */
   priorityOf(frame: number): number
+  /** The rectangle to pack when it is not the frame's own: a frame and its mask share theirs. */
+  rectOf(frame: number): AtlasRect | undefined
 }

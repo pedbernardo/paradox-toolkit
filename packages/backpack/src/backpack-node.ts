@@ -41,10 +41,15 @@ export function fsReader(dir: string): PackReader {
   return async (path) => readBytes(join(dir, path), 'Asset pack file')
 }
 
-/** Writes `pack.json`, `items.json`, `render.json` and the pages into `dir`. */
+/** Writes the manifest, the JSON files of the items and of each group, and the pages into `dir`. */
 export function writePack(dir: string, pack: AssetPackFiles): void {
   writeOutput(join(dir, 'pack.json'), `${JSON.stringify(pack.manifest, null, 2)}\n`)
   writeOutput(join(dir, 'items.json'), JSON.stringify(pack.items))
   writeOutput(join(dir, 'render.json'), JSON.stringify(pack.render))
   pack.pages.forEach((png, index) => writeOutput(join(dir, pack.manifest.pages[index]!.file), png))
+  for (const [group, files] of Object.entries(pack.groups))
+    writeOutput(join(dir, `${group}.json`), JSON.stringify(files))
+  pack.groupPages.forEach((png, index) =>
+    writeOutput(join(dir, pack.manifest.groupPages![index]!.file), png)
+  )
 }

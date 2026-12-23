@@ -1,4 +1,4 @@
-import type { DatFile, Thing, ThingFlags } from '@paradoxlab/dat'
+import type { DatFile, Thing, ThingFlags, ThingGroup } from '@paradoxlab/dat'
 import type { OtbFile, OtbItem } from '@paradoxlab/otb'
 import type { Sprite, SprFile } from '@paradoxlab/spr'
 
@@ -29,11 +29,12 @@ function thing(
   cid: number,
   spriteIds: number[],
   flags: ThingFlags = {},
-  layout: Partial<Thing['layout']> = {}
+  layout: Partial<Thing['layout']> = {},
+  group: ThingGroup = 'items'
 ): Thing {
   return {
     cid,
-    group: 'items',
+    group,
     flags,
     layout: {
       width: 1,
@@ -54,6 +55,9 @@ function thing(
 /**
  * cid 100 ground, 101 border, 102 two layers, 103 2x2, 104 stackable (4x2 patterns), 105 empty,
  * 106 not used by any item.
+ *
+ * Creature 1 has no pixels; creature 128 looks two ways, with a mask only on the first (sprite 5
+ * over 2, which it does not cover). Effect 1 has two phases, missile 1 a 3x3 grid.
  */
 export function syntheticDat(): DatFile {
   const things = [
@@ -63,14 +67,24 @@ export function syntheticDat(): DatFile {
     thing(103, [4, 5, 9, 6], { hasOffset: { offsetX: 8, offsetY: 8 } }, { width: 2, height: 2 }),
     thing(104, [2, 3, 4, 5, 6, 7, 8, 2], { stackable: true }, { patternX: 4, patternY: 2 }),
     thing(105, [9]),
-    thing(106, [7])
+    thing(106, [7]),
+    thing(1, [9], {}, {}, 'creatures'),
+    thing(
+      128,
+      [2, 5, 3, 9],
+      { lightInfo: { level: 3, color: 215 } },
+      { layers: 2, patternX: 2 },
+      'creatures'
+    ),
+    thing(1, [6, 7], {}, { frames: 2 }, 'effects'),
+    thing(1, [2, 3, 4, 5, 6, 7, 8, 2, 3], {}, { patternX: 3, patternY: 3 }, 'missiles')
   ]
   return {
     version: 860,
     signature: 0x4c2c7993,
-    counts: { itemsMaxCid: 106, creatures: 0, effects: 0, missiles: 0 },
+    counts: { itemsMaxCid: 106, creatures: 128, effects: 1, missiles: 1 },
     things,
-    get: (_group, cid) => things.find((t) => t.cid === cid),
+    get: (group, cid) => things.find((t) => t.group === group && t.cid === cid),
     entries: () => things
   }
 }
