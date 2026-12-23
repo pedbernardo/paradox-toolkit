@@ -4,6 +4,7 @@ import { Otbm, compareOtbm } from '@paradoxlab/otbm'
 import { addTileWithComposer } from './otbm-compose.js'
 import { buildAssetPack } from './pack-build.js'
 import { drawStack, outfitPicture } from './pack-load.js'
+import { countItems, fromPmap, toPmap } from './pmap-convert.js'
 import { sampleClient } from './sample-client.js'
 import { suggestCodec } from './otbm-detect-codec.js'
 import { setActionId } from './otbm-edit.js'
@@ -48,6 +49,23 @@ describe('examples run against the sample map', () => {
     const suggestion = suggestCodec(map)
     expect(suggestion.codec.name).toBe('windows-1252')
     expect(suggestion.samples).toContain('Welcome to the temple’s gate…')
+  })
+})
+
+describe('pmap example runs against the sample map', () => {
+  it('converts the map, reads it back and tells what was left out', async () => {
+    const { bytes, leftOut } = await toPmap(map)
+    const read = await fromPmap(bytes)
+    expect(read.tiles.count).toBe(6)
+    expect(countItems(read).get(4526)).toBe(6)
+    expect(read.towns.map((town) => town.name)).toEqual(['Thais', 'Carlin'])
+    expect(leftOut).toEqual([
+      'attribute:actionId: 1',
+      'attribute:text: 1',
+      'contained-item: 1',
+      'house-tile: 1',
+      'map:description: 1'
+    ])
   })
 })
 

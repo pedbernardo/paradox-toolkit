@@ -119,6 +119,9 @@ importers:
       '@paradoxlab/otbm':
         specifier: workspace:*
         version: link:../packages/otbm
+      '@paradoxlab/pmap':
+        specifier: workspace:*
+        version: link:../packages/pmap
       '@paradoxlab/spr':
         specifier: workspace:*
         version: link:../packages/spr
