@@ -8,6 +8,9 @@
     },
     "packages/backpack": {
       "entry": ["bench/*.ts"]
+    },
+    "packages/pmap": {
+      "entry": ["bench/*.ts"]
     }
   }
 }
