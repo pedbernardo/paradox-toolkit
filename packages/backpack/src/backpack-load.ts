@@ -1,15 +1,28 @@
-import { ItemRow, PackAppearanceRow, rowsById } from './backpack-views.js'
+import {
+  ItemRow,
+  PackAppearanceRow,
+  PackCreatureRow,
+  groupLookup,
+  rowsById
+} from './backpack-views.js'
 import type {
   ArrayColumns,
   AssetPack,
   Compatibility,
+  CreaturesJson,
   ItemColumns,
   ItemTable,
   LoadPackOptions,
+  PackAppearanceView,
+  PackCreatureView,
   OtbLineage,
+  PackGroup,
+  PackGroupLookup,
   PackItemLookup,
   PackItemView,
   PackManifest,
+  PackPage,
+  PackPart,
   PackReader,
   RenderFrameTable,
   RenderJson
@@ -49,23 +62,83 @@ function int32Columns<T extends Record<keyof T, number[]>>(columns: T): ArrayCol
   return out as unknown as ArrayColumns<T>
 }
 
-function frameTable(frames: RenderJson['frames']): RenderFrameTable {
-  return {
-    size: frames.page.length,
-    page: Int16Array.from(frames.page),
-    x: Uint16Array.from(frames.x),
-    y: Uint16Array.from(frames.y),
-    w: Uint16Array.from(frames.w),
-    h: Uint16Array.from(frames.h),
-    offsetX: Uint16Array.from(frames.offsetX),
-    offsetY: Uint16Array.from(frames.offsetY)
+type FrameSource = {
+  /** Undefined for a part that was not loaded. */
+  readonly frames: RenderJson['frames'] | undefined
+  /** The pages that `frames.page` counts. */
+  readonly pages: readonly PackPage[] | undefined
+}
+
+type JoinedFrames = {
+  readonly table: RenderFrameTable
+  readonly pages: PackPage[]
+  /** What to add to a frame number of each source, other than 0, to find it in the table. */
+  readonly shifts: number[]
+}
+
+/** Puts the frame tables of several files in one, with a single empty frame and page list. */
+function joinFrames(sources: readonly FrameSource[]): JoinedFrames {
+  const size = sources.reduce((sum, { frames }) => sum + (frames?.page.length ?? 1) - 1, 1)
+  const table: RenderFrameTable = {
+    size,
+    page: new Int16Array(size),
+    x: new Uint16Array(size),
+    y: new Uint16Array(size),
+    w: new Uint16Array(size),
+    h: new Uint16Array(size),
+    offsetX: new Uint16Array(size),
+    offsetY: new Uint16Array(size)
   }
+  table.page[0] = -1
+  const pages: PackPage[] = []
+  const shifts: number[] = []
+  let next = 1
+  for (const { frames, pages: own = [] } of sources) {
+    shifts.push(next - 1)
+    if (frames === undefined) continue
+    const used = new Set(frames.page)
+    const pageOf = own.map((page, index) => {
+      if (!used.has(index)) return -1
+      const known = pages.indexOf(page)
+      return known >= 0 ? known : pages.push(page) - 1
+    })
+    for (let row = 1; row < frames.page.length; row++, next++) {
+      table.page[next] = pageOf[frames.page[row]!] ?? -1
+      table.x[next] = frames.x[row]!
+      table.y[next] = frames.y[row]!
+      table.w[next] = frames.w[row]!
+      table.h[next] = frames.h[row]!
+      table.offsetX[next] = frames.offsetX[row]!
+      table.offsetY[next] = frames.offsetY[row]!
+    }
+  }
+  return { table, pages, shifts }
+}
+
+const GROUPS: readonly PackGroup[] = ['creatures', 'effects', 'missiles']
+
+function appearancesOf(json: RenderJson, shift: number): PackGroupLookup<PackAppearanceView> {
+  const frameIds = shifted(json.appearances.frameIds, shift)
+  const columns = int32Columns({ ...json.appearances, frameIds })
+  return groupLookup(columns.cid, (row) => new PackAppearanceRow(columns, row))
+}
+
+function creaturesOf(json: CreaturesJson, shift: number): PackGroupLookup<PackCreatureView> {
+  const frameIds = shifted(json.appearances.frameIds, shift)
+  const maskIds = shifted(json.appearances.maskIds, shift)
+  const columns = int32Columns({ ...json.appearances, frameIds, maskIds })
+  return groupLookup(columns.cid, (row) => new PackCreatureRow(columns, row))
+}
+
+/** Frame numbers of one file as rows of the joined table; the empty frame stays 0. */
+function shifted(ids: readonly number[], shift: number): number[] {
+  return ids.map((id) => (id === 0 ? 0 : id + shift))
 }
 
 /**
  * Loads an Asset Pack's data into typed arrays: `pack.json` first (handed to `check`, which can stop
- * the load), then `items.json` and `render.json` as asked. Pages are left to the renderer, from
- * `manifest.pages`.
+ * the load), then the file of each part asked for. The frames of all of them come in one table.
+ * Page images are left to the renderer, from `pages`.
  */
 export async function loadPack(
   read: PackReader,
@@ -80,11 +153,30 @@ export async function loadPack(
   }
   options.check?.(manifest)
   const parts = options.parts ?? ['items', 'render']
-  const [itemsJson, renderJson] = await Promise.all([
-    parts.includes('items') ? readJson<ItemColumns>(read, 'items.json') : null,
-    parts.includes('render') ? readJson<RenderJson>(read, 'render.json') : null
+  for (const group of GROUPS) {
+    if (parts.includes(group) && manifest.groups?.[group] === undefined)
+      throw new Error(`Asset pack: it has no ${group} (schema ${manifest.schema})`)
+  }
+  const readPart = <T>(part: PackPart): Promise<T> | null =>
+    parts.includes(part) ? readJson<T>(read, `${part}.json`) : null
+  const [itemsJson, renderJson, creaturesJson, effectsJson, missilesJson] = await Promise.all([
+    readPart<ItemColumns>('items'),
+    readPart<RenderJson>('render'),
+    readPart<CreaturesJson>('creatures'),
+    readPart<RenderJson>('effects'),
+    readPart<RenderJson>('missiles')
   ])
 
+  const { groupPages } = manifest
+  const { table, pages, shifts } = joinFrames([
+    { frames: renderJson?.frames, pages: manifest.pages },
+    { frames: creaturesJson?.frames, pages: groupPages },
+    { frames: effectsJson?.frames, pages: groupPages },
+    { frames: missilesJson?.frames, pages: groupPages }
+  ])
+  const [, creatureShift = 0, effectShift = 0, missileShift = 0] = shifts
+
+  const hasFrames = [renderJson, creaturesJson, effectsJson, missilesJson].some((j) => j !== null)
   let appearances: AssetPack['appearances'] = null
   let appearanceOf: (row: number) => PackAppearanceRow | null = () => null
   if (renderJson !== null) {
@@ -101,7 +193,11 @@ export async function loadPack(
     manifest,
     items: itemsJson === null ? null : itemLookup(itemTable(itemsJson), appearanceOf),
     appearances,
-    frames: renderJson === null ? null : frameTable(renderJson.frames)
+    creatures: creaturesJson === null ? null : creaturesOf(creaturesJson, creatureShift),
+    effects: effectsJson === null ? null : appearancesOf(effectsJson, effectShift),
+    missiles: missilesJson === null ? null : appearancesOf(missilesJson, missileShift),
+    frames: hasFrames ? table : null,
+    pages
   }
 }
 

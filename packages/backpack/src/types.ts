@@ -374,10 +374,13 @@ export type PackOptions = {
 /** Reads one pack file by its path relative to the pack, e.g. `pack.json`. */
 export type PackReader = (path: string) => Promise<Uint8Array>
 
-export type PackPart = 'items' | 'render'
+export type PackPart = 'items' | 'render' | PackGroup
 
 export type LoadPackOptions = {
-  /** Files to read besides `pack.json` (default both); a server needs only `items`. */
+  /**
+   * Files to read besides `pack.json` (default `items` and `render`). A server reads those two as
+   * well, without any page: the stack order of an item is in its appearance.
+   */
   parts?: readonly PackPart[]
   /** Called with the manifest before anything else is read; throw to stop loading. */
   check?: (manifest: PackManifest) => void
@@ -400,6 +403,22 @@ export type PackAppearanceView = {
   has(flag: number): boolean
 }
 
+/** One creature of a loaded pack, read on demand. */
+export type PackCreatureView = PackAppearanceView & {
+  /**
+   * Row in the frame table of the outfit mask for a sprite index, 0 for none. It has the same
+   * rectangle size and offset as `frame(index)`.
+   */
+  mask(index: number): number | undefined
+}
+
+/** The appearances of one group, by client id. */
+export type PackGroupLookup<View> = {
+  readonly size: number
+  get(cid: number): View | undefined
+  [Symbol.iterator](): Iterator<View>
+}
+
 export type RenderFrameTable = {
   readonly size: number
   readonly page: Int16Array
@@ -420,7 +439,17 @@ export type AssetPack = {
     readonly size: number
     get(row: number): PackAppearanceView | undefined
   } | null
+  /** Each present when its part was loaded. */
+  readonly creatures: PackGroupLookup<PackCreatureView> | null
+  readonly effects: PackGroupLookup<PackAppearanceView> | null
+  readonly missiles: PackGroupLookup<PackAppearanceView> | null
+  /**
+   * The frames of every loaded part in one table, item frames first. A frame number from any view
+   * is a row here, and `page` is an index in `pages`. Null when no part with frames was loaded.
+   */
   readonly frames: RenderFrameTable | null
+  /** The pages those frames are on, and no others: the images a renderer has to load. */
+  readonly pages: readonly PackPage[]
 }
 
 export type PackItemLookup = {

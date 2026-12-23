@@ -6,7 +6,7 @@ import { syntheticDat, syntheticOtb, syntheticSpr } from '../tests/support/synth
 import { ItemFlag } from './backpack-flags.js'
 import { checkCompatibility, loadPack, urlReader } from './backpack-load.js'
 import { buildPack } from './backpack-pack.js'
-import type { AssetPackFiles, PackManifest, PackReader } from './types.js'
+import type { AssetPack, AssetPackFiles, PackManifest, PackReader } from './types.js'
 
 const deflate = (data: Uint8Array) => deflateSync(data)
 const encoder = new TextEncoder()
@@ -17,6 +17,8 @@ function memoryReader(pack: AssetPackFiles, reads: string[] = []): PackReader {
     'items.json': JSON.stringify(pack.items),
     'render.json': JSON.stringify(pack.render)
   }
+  for (const [group, json] of Object.entries(pack.groups))
+    files[`${group}.json`] = JSON.stringify(json)
   return async (path) => {
     reads.push(path)
     if (!(path in files)) throw new Error(`no ${path}`)
@@ -25,6 +27,13 @@ function memoryReader(pack: AssetPackFiles, reads: string[] = []): PackReader {
 }
 
 const built = buildPack({ dat: syntheticDat(), spr: syntheticSpr(), otb: syntheticOtb(), deflate })
+
+/** The place of a frame by the file name of its page, which does not depend on what was loaded. */
+function placeOf(pack: AssetPack, frame: number) {
+  const { page, x, y, w, h, offsetX, offsetY } = pack.frames!
+  const columns = [x, y, w, h, offsetX, offsetY]
+  return [pack.pages[page[frame]!]?.file, ...columns.map((column) => column[frame])]
+}
 
 describe('loadPack', () => {
   it('loads items and render data into typed arrays with views by sid', async () => {
@@ -61,13 +70,79 @@ describe('loadPack', () => {
     expect(items!.appearanceOfSid[5]).toBe(-1)
   })
 
-  it('reads only what is asked: a server needs no render data', async () => {
+  it('reads only what is asked', async () => {
     const reads: string[] = []
     const pack = await loadPack(memoryReader(await built, reads), { parts: ['items'] })
     expect(reads).toEqual(['pack.json', 'items.json'])
     expect(pack.frames).toBeNull()
     expect(pack.appearances).toBeNull()
     expect(pack.items!.get(2004)!.appearance).toBeNull()
+  })
+
+  it('reads by default what it always read, and lists only the item pages', async () => {
+    const reads: string[] = []
+    const pack = await loadPack(memoryReader(await built, reads))
+    expect([...reads].sort()).toEqual(['items.json', 'pack.json', 'render.json'])
+    expect(pack.pages).toEqual(pack.manifest.pages)
+    expect([pack.creatures, pack.effects, pack.missiles]).toEqual([null, null, null])
+  })
+
+  it('gets creatures, effects and missiles by client id', async () => {
+    const parts = ['creatures', 'effects', 'missiles'] as const
+    const pack = await loadPack(memoryReader(await built), { parts })
+    const outfit = pack.creatures!.get(128)!
+    expect(outfit.light).toEqual({ level: 3, color: 215 })
+    expect(outfit.layout.patternX).toBe(2)
+    expect(outfit.mask(0)).toBeGreaterThan(0)
+    expect(placeOf(pack, outfit.mask(0)!).slice(3)).toEqual(
+      placeOf(pack, outfit.frame(0)!).slice(3)
+    )
+    expect([outfit.mask(1), outfit.mask(2), outfit.mask(-1)]).toEqual([0, undefined, undefined])
+    expect(pack.creatures!.get(1)!.frame(0)).toBe(0) // no pixels, and still a row
+    expect(pack.creatures!.get(2)).toBeUndefined()
+    expect([...pack.creatures!].map((creature) => creature.cid)).toEqual([1, 128])
+    expect(pack.effects!.get(1)!.layout.frames).toBe(2)
+    expect(pack.missiles!.get(1)!.frameCount).toBe(9)
+    expect(pack.pages.map((page) => page.file)).toEqual(['group-page-0.png'])
+  })
+
+  it('joins the frames of every part in one table, each still at its own place', async () => {
+    const files = await built
+    const parts = ['items', 'render', 'creatures', 'effects', 'missiles'] as const
+    const all = await loadPack(memoryReader(files), { parts })
+    expect(all.pages).toEqual([...files.manifest.pages, ...files.manifest.groupPages!])
+    const seen = new Set<number>([0])
+    const expectSame = (one: AssetPack, got: number, expected: number) => {
+      expect(placeOf(all, got)).toEqual(placeOf(one, expected))
+      seen.add(got)
+    }
+    const items = await loadPack(memoryReader(files))
+    for (let row = 0; row < items.appearances!.size; row++) {
+      const look = items.appearances!.get(row)!
+      for (let i = 0; i < look.frameCount; i++)
+        expectSame(items, all.appearances!.get(row)!.frame(i)!, look.frame(i)!)
+    }
+    for (const group of ['creatures', 'effects', 'missiles'] as const) {
+      const one = await loadPack(memoryReader(files), { parts: [group] })
+      for (const look of one[group]!)
+        for (let i = 0; i < look.frameCount; i++)
+          expectSame(one, all[group]!.get(look.cid)!.frame(i)!, look.frame(i)!)
+    }
+    for (const look of all.creatures!)
+      for (let i = 0; i < look.frameCount; i++) seen.add(look.mask(i)!)
+    expect(seen.size).toBe(all.frames!.size) // no frame of the table is left over
+  })
+
+  it('still loads a 1.0.0 pack, and says when a pack lacks a group', async () => {
+    const files = await built
+    const { groups: _, groupPages: __, ...rest } = files.manifest
+    const old = { ...files, manifest: { ...rest, schema: '1.0.0' } }
+    expect((await loadPack(memoryReader(old))).items!.get(2004)!.name).toBe('gold coin')
+    const reads: string[] = []
+    await expect(loadPack(memoryReader(old, reads), { parts: ['creatures'] })).rejects.toThrow(
+      'it has no creatures (schema 1.0.0)'
+    )
+    expect(reads).toEqual(['pack.json'])
   })
 
   it('lets the caller refuse the pack from its manifest before reading anything else', async () => {

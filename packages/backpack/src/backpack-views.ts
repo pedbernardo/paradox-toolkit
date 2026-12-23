@@ -8,9 +8,12 @@ import type {
   Frame,
   FrameColumns,
   FrameLookup,
+  CreatureColumns,
   ItemTable,
   ItemView,
   PackAppearanceView,
+  PackCreatureView,
+  PackGroupLookup,
   RenderAppearanceColumns
 } from './types.js'
 
@@ -224,6 +227,39 @@ export class PackAppearanceRow implements PackAppearanceView {
 
   has(flag: number): boolean {
     return (this.columns.flags[this.row]! & flag) !== 0
+  }
+}
+
+export class PackCreatureRow extends PackAppearanceRow implements PackCreatureView {
+  constructor(
+    private readonly creatures: ArrayColumns<CreatureColumns>,
+    row: number
+  ) {
+    super(creatures, row)
+  }
+
+  mask(index: number): number | undefined {
+    return index >= 0 && index < this.frameCount
+      ? this.creatures.maskIds[this.creatures.frameStart[this.row]! + index]
+      : undefined
+  }
+}
+
+/** Indexes the rows of a group by client id once; views are made when asked. */
+export function groupLookup<View>(
+  cids: ArrayLike<number>,
+  viewOf: (row: number) => View
+): PackGroupLookup<View> {
+  const rowOf = rowIndex(cids)
+  return {
+    size: cids.length,
+    get(cid) {
+      const row = rowOf(cid)
+      return row < 0 ? undefined : viewOf(row)
+    },
+    *[Symbol.iterator]() {
+      for (let row = 0; row < cids.length; row++) yield viewOf(row)
+    }
   }
 }
 

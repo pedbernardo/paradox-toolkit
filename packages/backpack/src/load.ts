@@ -8,9 +8,13 @@ export type {
   LoadPackOptions,
   OtbLineage,
   PackAppearanceView,
+  PackCreatureView,
+  PackGroup,
+  PackGroupLookup,
   PackItemLookup,
   PackItemView,
   PackManifest,
+  PackPage,
   PackPart,
   PackReader,
   RenderFrameTable
