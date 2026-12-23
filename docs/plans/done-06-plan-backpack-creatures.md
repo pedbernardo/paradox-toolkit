@@ -27,6 +27,14 @@ The game client needs the real 7.72 assets, and an Asset Pack only carries items
 - **A server reads `items.json` and `render.json`.** The stack order lives in the appearances, so items alone are not enough. Nothing changes here for that.
 - **Frame groups:** the pack carries the last group of a creature (walking), as `layout` and `spriteIds` of `dat` do. Only from 10.57 on; idle groups are left for when a consumer needs them.
 
+## As built
+
+- **Names:** the option and the CLI flag are `groups`; the manifest lists `groups` and `groupPages`.
+- **Mask and base** are consecutive frames, and a base without pixels of its own still takes a frame under its mask. A creature with a third layer is refused, since dropping it would lose pixels in silence; no measured client has one.
+- **`pack.pages`** is the list to load images from. For the default parts it equals `manifest.pages`, so the editor keeps working as it is.
+- **Validated** on 772, 860, 870, 960 and 1098: every pixel of the groups against the SPR; and, on 772, 860 and 1098, item pages and `render.json` byte-identical to 0.1.1, with `items.json` differing only by the new bit.
+- **Commit strategy:** per phase, with documents and changesets apart.
+
 ## Not in this plan
 
 Smaller pages (lossless WebP saves 26% but decodes 1.6x slower and needs an encoder), bounding the `spr` cache, and rules for direction, walk phase and missile pattern, which the game client owns first.
@@ -59,7 +67,7 @@ Smaller pages (lossless WebP saves 26% but decodes 1.6x slower and needs an enco
 
 **Objective:** An item says whether it counts for climbing.
 
-**Status:** `not started`
+**Status:** `completed`
 
 ### Deliverables
 
@@ -75,7 +83,7 @@ Smaller pages (lossless WebP saves 26% but decodes 1.6x slower and needs an enco
 
 **Objective:** `buildPack` returns the three groups, with outfit masks apart.
 
-**Status:** `not started`
+**Status:** `completed`
 
 ### Deliverables
 
@@ -99,7 +107,7 @@ Smaller pages (lossless WebP saves 26% but decodes 1.6x slower and needs an enco
 
 **Objective:** `loadPack` hands out creatures, effects and missiles by client id, over one frame table and one page list.
 
-**Status:** `not started`
+**Status:** `completed`
 
 ### Deliverables
 
@@ -115,7 +123,7 @@ Smaller pages (lossless WebP saves 26% but decodes 1.6x slower and needs an enco
 
 **Objective:** The groups are proven on real clients, measured, documented and ready to publish.
 
-**Status:** `not started`
+**Status:** `completed`
 
 ### Deliverables
 

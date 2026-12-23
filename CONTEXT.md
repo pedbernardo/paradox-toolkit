@@ -76,8 +76,16 @@ How one **cid** is drawn: its sprite layout (size, layers, patterns, frames) and
 _Avoid_: thing, visual (unqualified)
 
 **Composed frame**:
-One drawable image of an item, built by stacking the layers of its DAT appearance from SPR sprites; the unit of an **Asset Pack** atlas, as opposed to a raw sprite.
+One drawable image of a thing, built by stacking the layers of its DAT appearance from SPR sprites; the unit of an **Asset Pack** atlas, as opposed to a raw sprite.
 _Avoid_: sprite (a sprite is the raw 32×32 image in the `.spr`)
+
+**Group**:
+Creatures, effects or missiles: a family of things of the client other than items, with its own client ids, that an **Asset Pack** carries in a file of its own.
+_Avoid_: category, frame group (that is the idle or walking set of one creature)
+
+**Outfit mask**:
+The second layer of a creature, never composed into its frame: it says which pixels take each of the four colors its wearer chose.
+_Avoid_: color layer, template
 
 ## Relationships
 

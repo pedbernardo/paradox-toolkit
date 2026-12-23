@@ -5,7 +5,7 @@
 
 Builds the assets an OTServer client or map editor needs from the client files (`.dat`, `.spr`, `items.otb`), and loads them back in a browser:
 
-- **Asset Packs:** everything a renderer needs for one client version, in a few files: items by sid, the appearances they use with their layers composed into frames, and atlas pages. `/load` reads a pack into typed arrays, in a browser, a worker or Node.
+- **Asset Packs:** everything a renderer needs for one client version, in a few files: items by sid, the appearances they use with their layers composed into frames, creatures with their outfit masks, effects, missiles, and atlas pages. `/load` reads a pack into typed arrays, in a browser, a worker or Node.
 - **Item content by sid:** one entry per item of the OTB, with its gameplay flags, and one appearance per client id, shared by every item that uses it.
 - **Sprite atlases:** lossless PNG pages that fit a GPU texture (4096 px by default), with the position of every sprite; or one PNG per sprite.
 
@@ -18,8 +18,11 @@ npm install @paradoxlab/backpack
 ## Command line
 
 ```bash
-# Asset Pack: pack.json, items.json, render.json and page-0.png, page-1.png, …
+# Asset Pack: pack.json, items.json, render.json, creatures.json, effects.json, missiles.json and pages
 npx backpack build --dat client.dat --spr client.spr --otb items.otb --version 860 --out ./pack
+
+# Items only, e.g. for a map editor; or some groups: --groups creatures,effects
+npx backpack build --dat client.dat --spr client.spr --otb items.otb --version 860 --groups none --out ./pack
 
 # Item content: content.json
 npx backpack content --dat client.dat --otb items.otb --version 860 --out ./assets
@@ -51,6 +54,7 @@ const pack = await buildPack({
   otb: readOtb('items.otb'), // optional: without it, sid = cid
   deflate: deflateNode
   // maxPageSize: 4096, padding: 0 (defaults; padding 1 for renderers that sample linearly)
+  // groups: [] for items only (default: creatures, effects and missiles too)
 })
 writePack('./pack', pack)
 ```
@@ -60,7 +64,9 @@ writePack('./pack', pack)
 | `pack.json` | Schema, client version, DAT and SPR signatures, OTB lineage, pages, counts. Read first. |
 | `items.json` | One row per sid: gameplay flags and the row of its appearance in `render.json`. |
 | `render.json` | One row per client id an item uses (layout with the layers composed, offset, elevation, light, `opaque`, frame per sprite index) and the frame table (page and rectangle of every frame; frame 0 is empty). |
-| `page-N.png` | Atlas pages, grounds and borders first. |
+| `page-N.png` | Atlas pages of the items, grounds and borders first. |
+| `creatures.json`, `effects.json`, `missiles.json` | One row per client id, with its own frame table; creatures have their outfit masks apart. |
+| `group-page-N.png` | Atlas pages of those three. |
 
 Load it anywhere; `@paradoxlab/backpack/load` imports nothing from Node or other packages:
 
@@ -73,19 +79,30 @@ const pack = await loadPack(urlReader('https://cdn.example/packs/860'), {
     const compatibility = checkCompatibility(manifest, { otbMajor: 3, otbMinor: 20 }) // from the OTBM header
     if (compatibility.level === 'error') throw new Error(compatibility.reason)
   }
-  // parts: ['items'] for a server that needs no render data
+  // parts: ['items', 'render'] by default, which is also what a server needs (it skips the pages);
+  // a game client adds 'creatures', 'effects' and 'missiles'
 })
 
 const coin = pack.items?.get(2148)
 coin?.name // 'gold coin'
 coin?.has(ItemFlag.Stackable) // true
 coin?.appearance?.frame(0) // row in pack.frames: page, x, y, w, h, offsetX, offsetY
-pack.manifest.pages // the PNGs to load as textures
+pack.pages // the PNGs to load as textures, of the parts you asked for
+```
+
+Frames of every part share one table, so an item and a creature are drawn by the same code. An outfit comes in two frames over the same rectangle: the picture, and the mask that says where the four colors of its wearer go.
+
+```ts
+const pack = await loadPack(read, { parts: ['items', 'render', 'creatures'] })
+
+const citizen = pack.creatures?.get(128) // undefined for an unknown client id
+citizen?.frame(0) // row in pack.frames
+citizen?.mask(0) // row in pack.frames, same w, h, offsetX and offsetY; 0 for no mask
 ```
 
 `/load` also exports the constants that read a loaded pack (`ItemFlag`, `FloorChange`, `StackOrder`, `AppearanceFlag`), so a page that only loads packs does not need `/content`, which carries the content builder.
 
-`fsReader(dir)` reads a pack from disk in Node. Drawing a stack of 7 gold coins with `stackablePatterns` and `spriteIndex` from `@paradoxlab/appearance` is in [the pack example](../../examples/src/pack-load.ts).
+`fsReader(dir)` reads a pack from disk in Node. Drawing a stack of 7 gold coins with `stackablePatterns` and `spriteIndex` from `@paradoxlab/appearance` and finding an outfit with its mask are in [the pack example](../../examples/src/pack-load.ts).
 
 ### Item content
 
@@ -154,4 +171,4 @@ const sheet = await buildSpriteSheet(spr, { deflate: deflateWeb })
 
 Every page is an 8-bit RGBA PNG with no palette: decoding the pages gives back every sprite pixel for pixel, partial transparency included (checked on the 7.72 and 10.98 clients). Rows are left unfiltered, which on sprite pages is both smaller and several times faster than choosing a filter per row.
 
-A 10.98 Asset Pack (25,548 items, 51,752 frames) builds in about 3 s and loads in about 12 ms; numbers for every client are in [results/perf.md](results/perf.md).
+A 7.72 Asset Pack with everything builds in under 2 s and loads in about 3 ms. The items of the 10.98 (25,548, with 51,752 frames) build in about 3 s and load in about 12 ms; numbers for every client are in [results/perf.md](results/perf.md).

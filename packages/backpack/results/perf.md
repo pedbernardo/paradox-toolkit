@@ -81,3 +81,24 @@ Views keep the columns as the only storage and are made on demand; the sid index
 
 - **Every item appearance is composed and trimmed**: frames are shared by their layer sprite tuple, and grounds and borders take the start of page 0.
 - **Padding** is 0 by default in packs, as in S4: renderers sample pack pages nearest-neighbor, and the 1 px gap would cost about 3% and, on the 1098, a third page. `buildPack({ padding: 1 })` is there for renderers that sample linearly. Sprite sheets keep 1 px.
+
+### With creatures, effects and missiles
+
+2026-12-22 · same machine, slower that day · same command, now with and without the groups. Compare rows of this table with each other, not with the ones above.
+
+| Client | Parts | Pages | Total size | Build · peak memory | Load · memory |
+|---|---|---|---|---|---|
+| 772 | items only | 1 · 12.2 Mpx | 11.52 MB | 1,462 ms · 379 MB | 3.3 ms · 1.1 MB |
+| 772 | everything | 2 · 14.5 Mpx | 14.49 MB | 1,636 ms · 396 MB | 3.4 ms · 1.3 MB |
+| 860 | items only | 1 · 14.6 Mpx | 20.52 MB | 1,699 ms · 530 MB | 6.7 ms · 2.4 MB |
+| 860 | everything | 2 · 22.3 Mpx | 29.89 MB | 2,655 ms · 541 MB | 10.6 ms · 2.7 MB |
+| 870 | items only | 1 · 15.4 Mpx | 21.75 MB | 2,043 ms · 547 MB | 11.8 ms · 2.5 MB |
+| 870 | everything | 2 · 25.1 Mpx | 32.93 MB | 3,415 ms · 640 MB | 11.8 ms · 3.1 MB |
+| 960 | items only | 2 · 20.2 Mpx | 25.46 MB | 2,053 ms · 623 MB | 9.3 ms · 3.5 MB |
+| 960 | everything | 3 · 33.4 Mpx | 39.26 MB | 4,169 ms · 791 MB | 14.8 ms · 4.4 MB |
+| 1098 | items only | 2 · 33.3 Mpx | 34.14 MB | 3,650 ms · 870 MB | 15.7 ms · 5.3 MB |
+| 1098 | everything | 5 · 74.7 Mpx | 63.69 MB | 9,935 ms · 1429 MB | 30.9 ms · 7.7 MB |
+
+- **Items cost what they did.** The published 0.1.1 and this version, taking turns on the same machine (4 runs each, best): 772 builds in 1,001 and 978 ms and loads in 2.3 and 2.4 ms; 1098 builds in 3,134 and 3,158 ms and loads in 11.4 and 11.2 ms. The item pages and `render.json` are the same bytes.
+- **On the 10.98 the groups cost more than the items**: 110,792 creature frames. That is why they can be left out (`groups: []`).
+- **Lossless:** the pages give back every pixel of every creature, mask, effect and missile of the five clients (`tests/backpack-pack.local.ts`).
