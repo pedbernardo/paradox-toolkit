@@ -282,7 +282,9 @@ pnpm release
 
 Runs `changeset publish`, which publishes to npm every package whose `version` is not in the registry yet, under its `name` (`@paradoxlab/*`; `publishConfig.access` is `public`). `workspace:*` dependencies are replaced with the exact versions being published.
 
-> Requires active npm authentication. Run `npm login` first if needed.
+> Requires active npm authentication. Run `npm login` first if needed. npm asks for a confirmation in the browser on each publish, so run it in a terminal of your own, not from a script.
+
+`pnpm exec changeset publish-plan` shows what would be published, without publishing.
 
 **5. Commit and push**
 
