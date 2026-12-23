@@ -120,7 +120,7 @@ describe('buildContent', () => {
   it('records the lineage, the client and the DAT signature', () => {
     const content = buildContent({ dat: datOf([thing(100)]), otb: otbOf([otbItem(2000, 100)]) })
     expect(content.meta).toEqual({
-      schema: '2.0.0',
+      schema: '2.1.0',
       client: 860,
       dat: '4C2C7993',
       lineage: { otbMajor: 3, otbMinor: 20 }
@@ -157,6 +157,19 @@ describe('buildContent', () => {
     expect(content.items.writableLength[0]).toBe(50)
     expect(content.items.writableOnceLength[0]).toBe(-1)
     expect(content.items.minimapColor[0]).toBe(7)
+  })
+
+  it('takes the height from the OTB, even where the DAT raises the drawing', () => {
+    const dat = datOf([thing(100, { hasElevation: { height: 8 } }), thing(101)])
+    const heights = (content: ReturnType<typeof buildContent>) =>
+      content.items.flags.map((flags) => (flags & ItemFlag.HasHeight) !== 0)
+    const otb = otbOf([
+      otbItem(2000, 100, { hasElevation: false }),
+      otbItem(2001, 100, { hasElevation: true }),
+      otbItem(2002, 101, { hasElevation: true })
+    ])
+    expect(heights(buildContent({ dat, otb }))).toEqual([false, true, true])
+    expect(heights(buildContent({ dat }))).toEqual([true, false])
   })
 
   it('keeps the visual of each cid in its appearance', () => {

@@ -29,7 +29,9 @@ export const ItemFlag = {
   IsAnimation: 1 << 23,
   ClientCharges: 1 << 24,
   ClientDuration: 1 << 25,
-  IgnoreLook: 1 << 26
+  IgnoreLook: 1 << 26,
+  /** Counts for climbing: a creature steps up from a tile with enough of these. */
+  HasHeight: 1 << 27
 } as const
 
 /** Bits of `ItemColumns.floorChange`. */

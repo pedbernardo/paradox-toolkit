@@ -10,7 +10,7 @@ import type {
 } from './types.js'
 import { AppearanceFlag, FloorChange, ItemFlag, StackOrder } from './backpack-flags.js'
 
-export const CONTENT_SCHEMA = '2.0.0'
+export const CONTENT_SCHEMA = '2.1.0'
 
 const NAMES_BY_CID = nameMapData as Record<string, string>
 
@@ -137,7 +137,8 @@ function addItem(
       bit(o?.isAnimation ?? false, ItemFlag.IsAnimation) |
       bit(o?.clientCharges ?? false, ItemFlag.ClientCharges) |
       bit(o?.clientDuration ?? false, ItemFlag.ClientDuration) |
-      bit(o?.ignoreLook ?? dat.ignoreUser === true, ItemFlag.IgnoreLook)
+      bit(o?.ignoreLook ?? dat.ignoreUser === true, ItemFlag.IgnoreLook) |
+      bit(o?.hasElevation ?? dat.hasElevation !== undefined, ItemFlag.HasHeight)
   )
   columns.floorChange.push(
     bit(dat.floorChange === true, FloorChange.Any) |
