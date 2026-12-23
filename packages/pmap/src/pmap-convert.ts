@@ -1,0 +1,67 @@
+import { Otbm } from '@paradoxlab/otbm'
+import type { OtbmHeader, OtbmItemAttribute } from '@paradoxlab/otbm'
+import { ParseError } from '@paradoxlab/utils'
+import { createPmapBuilder } from './pmap-builder.js'
+import type { ConvertOptions, ConvertResult } from './types.js'
+
+/**
+ * Reads an OTBM into a map, straight from its events, with no object per tile. Whatever a `.pmap`
+ * does not hold is counted by kind, so nothing is lost in silence.
+ */
+export function convertOtbm(bytes: Uint8Array, options: ConvertOptions = {}): ConvertResult {
+  const builder = createPmapBuilder()
+  const omitted = new Map<string, number>()
+  const omit = (kind: string): void => void omitted.set(kind, (omitted.get(kind) ?? 0) + 1)
+  const omitTail = (where: string, tail: Uint8Array | null): void => {
+    if (tail !== null) omit(`unknown-bytes:${where}`)
+  }
+  let header: OtbmHeader | undefined
+  let depth = 0
+
+  /** The amount of an item, counting its other attributes as left out. */
+  const amountIn = (attributes: readonly OtbmItemAttribute[]): number => {
+    let amount = 0
+    for (const attribute of attributes) {
+      if (attribute.kind === 'count') amount = attribute.value
+      else omit(`attribute:${attribute.kind}`)
+    }
+    return amount
+  }
+
+  Otbm(options).read(bytes, {
+    header(read) {
+      header = read
+      omitTail('header', read.tail)
+    },
+    mapData({ attributes }) {
+      for (const { kind } of attributes) omit(`map:${kind}`)
+    },
+    area: (_x, _y, _z, tail) => omitTail('area', tail),
+    tile(x, y, z, flags, houseId, tail) {
+      builder.tile(x, y, z, flags ?? 0)
+      if (houseId !== null) omit('house-tile')
+      omitTail('tile', tail)
+    },
+    item(sid, _form, attributes) {
+      if (depth++ > 0) omit('contained-item')
+      else builder.item(sid, attributes === null ? 0 : amountIn(attributes))
+    },
+    itemEnd: () => void depth--,
+    town({ tail, ...town }) {
+      builder.town(town)
+      omitTail('town', tail)
+    },
+    waypoint: () => omit('waypoint'),
+    unknownNode: () => omit('unknown-node'),
+    end: (trailing) => omitTail('end', trailing)
+  })
+
+  if (header === undefined) throw new ParseError('This OTBM has no header')
+  const { otbMajor, otbMinor, width, height } = header
+  return {
+    map: builder.build({ lineage: { otbMajor, otbMinor }, width, height }),
+    omissions: [...omitted]
+      .map(([kind, count]) => ({ kind, count }))
+      .sort((a, b) => (a.kind < b.kind ? -1 : 1))
+  }
+}
