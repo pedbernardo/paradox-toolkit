@@ -7,7 +7,7 @@ import { join } from 'node:path'
 
 const clients =
   process.argv.slice(2).length > 0 ? process.argv.slice(2) : ['772', '860', '870', '960', '1098']
-const measure = (operation: string, client: string) => {
+const measure = (operation: string, client: string, scope: string) => {
   const out = execFileSync(
     process.execPath,
     [
@@ -17,7 +17,8 @@ const measure = (operation: string, client: string) => {
       'tsx/esm',
       join(import.meta.dirname, 'measure-pack.ts'),
       operation,
-      client
+      client,
+      scope
     ],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }
   )
@@ -25,24 +26,26 @@ const measure = (operation: string, client: string) => {
   console.log(JSON.stringify(result))
   return result
 }
-const best = (operation: string, client: string) => {
-  const runs = [0, 1, 2].map(() => measure(operation, client))
+const best = (operation: string, client: string, scope: string) => {
+  const runs = [0, 1, 2].map(() => measure(operation, client, scope))
   return runs.reduce((a, b) => (b.ms < a.ms ? b : a))
 }
 const rows: string[] = []
 for (const client of clients) {
-  if (measure('check', client).skipped) continue
-  const b = best('build', client)
-  const l = best('load', client)
-  rows.push(
-    `| ${client} | ${b.items.toLocaleString('en-US')} | ${b.appearances.toLocaleString('en-US')} | ${b.frames.toLocaleString('en-US')} | ${b.pages} · ${b.mpx} Mpx | ${b.pagesMb} + ${b.itemsMb} + ${b.renderMb} = ${b.totalMb} MB | ${b.ms.toLocaleString('en-US')} ms · ${b.peakMb} MB | ${l.ms} ms · ${l.heapMb} MB |`
-  )
+  if (measure('check', client, 'items').skipped) continue
+  for (const scope of ['items', 'groups']) {
+    const b = best('build', client, scope)
+    const l = best('load', client, scope)
+    rows.push(
+      `| ${client} | ${scope === 'groups' ? 'all' : 'items'} | ${b.items.toLocaleString('en-US')} | ${b.appearances.toLocaleString('en-US')} | ${b.frames.toLocaleString('en-US')} | ${b.pages} · ${b.mpx} Mpx | ${b.pagesMb} + ${b.itemsMb} + ${b.renderMb} + ${b.groupsMb} = ${b.totalMb} MB | ${b.ms.toLocaleString('en-US')} ms · ${b.peakMb} MB | ${l.ms} ms · ${l.heapMb} MB |`
+    )
+  }
 }
 console.log(
   [
     '',
-    '| Client | Items | Appearances | Frames | Pages | Pages + items + render | Build · peak memory | Load · heap |',
-    '|---|---|---|---|---|---|---|---|',
+    '| Client | Parts | Items | Appearances | Item frames | Pages | Pages + items + render + groups | Build · peak memory | Load · heap |',
+    '|---|---|---|---|---|---|---|---|---|',
     ...rows
   ].join('\n')
 )

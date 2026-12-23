@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { spriteIndex } from '@paradoxlab/appearance'
 import { Dat } from '@paradoxlab/dat'
 import { fixtures, readFixture } from '@paradoxlab/fixtures'
 import { Otb, inlineCountOf } from '@paradoxlab/otb'
@@ -6,9 +7,11 @@ import { Otbm } from '@paradoxlab/otbm'
 import type { OtbmHeader } from '@paradoxlab/otbm'
 import { Spr } from '@paradoxlab/spr'
 import { checkCompatibility, loadPack } from '../src/backpack-load.js'
+import { composeLayers } from '../src/backpack-compose.js'
 import { deflateNode } from '../src/backpack-node.js'
 import { buildPack } from '../src/backpack-pack.js'
 import type { AssetPack, AssetPackFiles } from '../src/types.js'
+import { readPng } from './support/png-reader.js'
 
 const CLIENTS = [
   ['772', 'otb1-3'],
@@ -35,9 +38,14 @@ function packFor(client: string, items: string) {
       const json: Record<string, string> = {
         'pack.json': JSON.stringify(pack.manifest),
         'items.json': JSON.stringify(pack.items),
-        'render.json': JSON.stringify(pack.render)
+        'render.json': JSON.stringify(pack.render),
+        'creatures.json': JSON.stringify(pack.groups.creatures),
+        'effects.json': JSON.stringify(pack.groups.effects),
+        'missiles.json': JSON.stringify(pack.groups.missiles)
       }
-      const loaded = await loadPack(async (path) => encoder.encode(json[path]!))
+      const loaded = await loadPack(async (path) => encoder.encode(json[path]!), {
+        parts: ['items', 'render', 'creatures', 'effects', 'missiles']
+      })
       return { files: pack, pack: loaded }
     })()
     built.set(client, entry)
@@ -59,11 +67,11 @@ describe('packs from real clients', () => {
         const frames = pack.frames!
         for (const id of files.render.appearances.frameIds) expect(id).toBeLessThan(frames.size)
         for (let f = 1; f < frames.size; f++) {
-          const page = files.manifest.pages[frames.page[f]!]!
+          const page = pack.pages[frames.page[f]!]!
           expect(frames.x[f]! + frames.w[f]!).toBeLessThanOrEqual(page.width)
           expect(frames.y[f]! + frames.h[f]!).toBeLessThanOrEqual(page.height)
         }
-        for (const page of files.manifest.pages) {
+        for (const page of pack.pages) {
           expect(Math.max(page.width, page.height)).toBeLessThanOrEqual(4096)
         }
       },
@@ -78,6 +86,71 @@ describe('packs from real clients', () => {
     },
     600_000
   )
+})
+
+describe('groups against the client files', () => {
+  for (const [client, items] of CLIENTS) {
+    it.skipIf(!hasClient(client, items))(
+      `${client}: the pages give back every pixel of creatures, masks, effects and missiles`,
+      async () => {
+        const { files, pack } = await packFor(client, items)
+        const clientFiles = fixtures().clientFixture(client)!
+        const dat = Dat(Number(client)).load(readFixture(clientFiles.dat))
+        const spr = Spr(Number(client)).load(readFixture(clientFiles.spr))
+        const frames = pack.frames!
+        const pngs = new Map(
+          files.manifest.groupPages!.map((page, i) => [page.file, readPng(files.groupPages[i]!)])
+        )
+        const images = pack.pages.map((page) => pngs.get(page.file))
+        /** Whether a frame, put back in its cell, is the expected image. */
+        const matches = (frame: number, expected: Uint8Array): boolean => {
+          const cell = new Uint8Array(32 * 32 * 4)
+          const page = images[frames.page[frame]!]
+          for (let y = 0; y < frames.h[frame]!; y++) {
+            const from = ((frames.y[frame]! + y) * page!.width + frames.x[frame]!) * 4
+            const to = ((frames.offsetY[frame]! + y) * 32 + frames.offsetX[frame]!) * 4
+            cell.set(page!.rgba.subarray(from, from + frames.w[frame]! * 4), to)
+          }
+          return Buffer.compare(cell, expected) === 0
+        }
+        let masks = 0
+        const wrong: string[] = []
+        const rgbaOf = (id: number | undefined) =>
+          id === undefined || id === 0 ? undefined : spr.get(id)?.rgba
+        for (const thing of dat.entries()) {
+          if (thing.group === 'items') continue
+          const look = pack[thing.group]!.get(thing.cid)!
+          const { layout, spriteIds } = thing
+          const single = { ...layout, layers: 1 }
+          for (let frame = 0; frame < layout.frames; frame++)
+            for (let patternZ = 0; patternZ < layout.patternZ; patternZ++)
+              for (let patternY = 0; patternY < layout.patternY; patternY++)
+                for (let patternX = 0; patternX < layout.patternX; patternX++)
+                  for (let part = 0; part < layout.width * layout.height; part++) {
+                    const w = part % layout.width
+                    const h = Math.floor(part / layout.width)
+                    const at = { frame, patternX, patternY, patternZ, w, h }
+                    const layers = Array.from({ length: layout.layers }, (_, layer) =>
+                      rgbaOf(spriteIds[spriteIndex(layout, { ...at, layer })])
+                    )
+                    const index = spriteIndex(single, at)
+                    const isOutfit = thing.group === 'creatures'
+                    const drawn = composeLayers(isOutfit ? layers.slice(0, 1) : layers)
+                    if (!matches(look.frame(index)!, drawn))
+                      wrong.push(`${thing.group} ${thing.cid} ${index}`)
+                    if (!isOutfit) continue
+                    const mask = pack.creatures!.get(thing.cid)!.mask(index)!
+                    if (!matches(mask, composeLayers(layers.slice(1))))
+                      wrong.push(`mask ${thing.cid} ${index}`)
+                    if (mask !== 0) masks++
+                  }
+        }
+        expect(wrong).toEqual([])
+        expect(masks).toBeGreaterThan(0)
+      },
+      600_000
+    )
+  }
 })
 
 function mapOf(id: string): { header: OtbmHeader; sids: Set<number> } | undefined {

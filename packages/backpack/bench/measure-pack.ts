@@ -1,5 +1,6 @@
 /* oxlint-disable no-console */
-// One Asset Pack measurement in a fresh process: `node bench/measure-pack.ts <build|load> <client> [padding]`.
+// One Asset Pack measurement in a fresh process: `node bench/measure-pack.ts <build|load> <client> [groups]`.
+// With `groups`, creatures, effects and missiles too; without, only the items.
 // `build` writes the pack under the OS temp directory, where `load` reads it back.
 import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -20,8 +21,9 @@ const ITEMS: Record<string, string> = {
   '1098': 'otb3-57'
 }
 
-const [operation, client, paddingArg] = process.argv.slice(2) as [string, string, string?]
-const padding = paddingArg === undefined ? undefined : Number(paddingArg)
+const [operation, client, scope] = process.argv.slice(2) as [string, string, string?]
+const GROUPS = ['creatures', 'effects', 'missiles'] as const
+const groups = scope === 'groups' ? GROUPS : []
 const files = fixtures().clientFixture(client)
 const items = fixtures().itemsFixture(ITEMS[client] ?? '')
 if (files === undefined || items === undefined) {
@@ -32,7 +34,7 @@ if (operation === 'check') {
   console.log(JSON.stringify({ operation, client }))
   process.exit(0)
 }
-const dir = join(tmpdir(), 'backpack-bench', `${client}-${padding ?? 'default'}`)
+const dir = join(tmpdir(), 'backpack-bench', `${client}-${scope ?? 'items'}`)
 const mb = (bytes: number) => +(bytes / 2 ** 20).toFixed(2)
 
 if (operation === 'build') {
@@ -45,32 +47,40 @@ if (operation === 'build') {
     spr,
     otb,
     deflate: deflateNode,
-    ...(padding === undefined ? {} : { padding })
+    groups
   })
   const ms = Math.round(performance.now() - start)
   writePack(dir, pack)
   const size = (name: string) => readFileSync(join(dir, name)).length
-  const pagesBytes = pack.manifest.pages.reduce((sum, page) => sum + size(page.file), 0)
-  const pixels = pack.manifest.pages.reduce((sum, page) => sum + page.width * page.height, 0)
+  const pages = [...pack.manifest.pages, ...pack.manifest.groupPages!]
+  const pagesBytes = pages.reduce((sum, page) => sum + size(page.file), 0)
+  const groupBytes = groups.reduce((sum, group) => sum + size(`${group}.json`), 0)
+  const pixels = pages.reduce((sum, page) => sum + page.width * page.height, 0)
   console.log(
     JSON.stringify({
       operation,
       client,
       ms,
       ...pack.manifest.counts,
-      pages: pack.pages.length,
+      pages: pages.length,
       mpx: +(pixels / 1e6).toFixed(1),
       pagesMb: mb(pagesBytes),
       itemsMb: mb(size('items.json')),
       renderMb: mb(size('render.json')),
-      totalMb: mb(pagesBytes + size('items.json') + size('render.json') + size('pack.json')),
+      groupsMb: mb(groupBytes),
+      totalMb: mb(
+        pagesBytes + groupBytes + size('items.json') + size('render.json') + size('pack.json')
+      ),
       peakMb: Math.round(process.resourceUsage().maxRSS / 1024)
     })
   )
 } else {
   // Files read once into memory, so the time is parsing and typed arrays, not the disk.
   const bytes = new Map(
-    ['pack.json', 'items.json', 'render.json'].map((name) => [name, readFileSync(join(dir, name))])
+    ['pack', 'items', 'render', ...groups].map((name) => [
+      `${name}.json`,
+      readFileSync(join(dir, `${name}.json`))
+    ])
   )
   const read = async (path: string) => bytes.get(path)!
   // Typed arrays live in ArrayBuffers, outside the JS heap: count both.
@@ -84,7 +94,7 @@ if (operation === 'build') {
     gc()
     const heap = memory()
     const start = performance.now()
-    pack = await loadPack(read)
+    pack = await loadPack(read, { parts: ['items', 'render', ...groups] })
     best = Math.min(best, performance.now() - start)
     gc()
     heapMb = Math.max(heapMb, (memory() - heap) / 2 ** 20)
