@@ -13,6 +13,7 @@ import {
   PRESENCE_BYTES,
   Section
 } from './pmap-config.js'
+import { checkSpawns, encodeSpawns } from './pmap-spawns.js'
 import type { PmapMap, PmapWriteOptions } from './types.js'
 
 const ITEMS_PER_TILE_MAX = 0xffff
@@ -31,12 +32,15 @@ export async function writePmap(map: PmapMap, options: PmapWriteOptions): Promis
     throw new RangeError(`chunksPerBlock must be a positive integer, got ${perBlock}`)
   checkProperties(map)
   checkOrder(map)
+  checkSpawns(map.spawns)
   const sections: RawSection[] = [{ tag: Section.Chunks, bytes: encodeChunks(map, perBlock) }]
   for (let first = 0; first < map.chunks.count; first += perBlock) {
     const end = Math.min(first + perBlock, map.chunks.count)
     sections.push({ tag: Section.Tiles, bytes: encodeTiles(map, first, end) })
   }
   sections.push({ tag: Section.Towns, bytes: encodeTowns(map) })
+  // A map without spawns is the same file as before there were any.
+  if (map.spawns.length > 0) sections.push({ tag: Section.Spawns, bytes: encodeSpawns(map.spawns) })
 
   const stored: Uint8Array[] = []
   for (const { bytes } of sections) stored.push(await options.deflate(bytes))

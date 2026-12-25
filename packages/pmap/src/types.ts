@@ -15,6 +15,17 @@ export type PmapTown = {
   readonly z: number
 }
 
+/** A tile where a monster is born, and born again after it dies. */
+export type PmapSpawn = {
+  /** The id of the monster, in the terms of whoever runs the map. */
+  readonly monster: string
+  readonly x: number
+  readonly y: number
+  readonly z: number
+  /** How long until the next one, when it is not what the monster has everywhere. */
+  readonly respawnSeconds?: { readonly from: number; readonly to: number }
+}
+
 /**
  * The chunks that have tiles, by floor, then row, then column. Chunk `c` holds the tiles
  * `tileStart[c]` to `tileStart[c + 1] - 1`.
@@ -60,6 +71,8 @@ export type PmapMap = {
   readonly tiles: PmapTiles
   readonly items: PmapItems
   readonly towns: readonly PmapTown[]
+  /** By floor, then row, then column, no two on a tile. */
+  readonly spawns: readonly PmapSpawn[]
 }
 
 export type PmapProperties = Pick<PmapMap, 'lineage' | 'width' | 'height'>
@@ -70,6 +83,8 @@ export type PmapBuilder = {
   tile(x: number, y: number, z: number, flags?: number): void
   item(sid: number, amount?: number): void
   town(town: PmapTown): void
+  /** Has a monster be born on a tile, in any order; `build` throws for two on the same one. */
+  spawn(spawn: PmapSpawn): void
   build(properties: PmapProperties): PmapMap
 }
 

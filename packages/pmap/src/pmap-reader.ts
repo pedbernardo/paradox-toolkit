@@ -17,6 +17,7 @@ import {
   SECTION_ENTRY_BYTES,
   Section
 } from './pmap-config.js'
+import { readSpawns } from './pmap-spawns.js'
 import type {
   PmapItems,
   PmapMap,
@@ -87,8 +88,10 @@ export async function readPmap(
     await open(block, (reader) => readTiles(reader, directory, first, end, tiles, items))
   }
   const towns = await open(only(sections, Section.Towns), readTowns)
+  const hasSpawns = sections.some(({ tag }) => tag === Section.Spawns)
+  const spawns = hasSpawns ? await open(only(sections, Section.Spawns), readSpawns) : []
   return {
-    map: { ...properties, chunks, tiles, items, towns },
+    map: { ...properties, chunks, tiles, items, towns, spawns },
     skippedSections: sections.filter(({ tag }) => !KNOWN.has(tag)).map(({ tag }) => tag)
   }
 }

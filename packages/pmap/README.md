@@ -33,9 +33,30 @@ Left out, since a .pmap does not hold it:
   attribute:houseDoorId: 180
 ```
 
-Version 1 holds tiles, their flags, items, amounts and towns. Other item attributes, container contents, houses, waypoints and spawns are left for later versions, as new sections.
+Version 1 holds tiles, their flags, items, amounts, towns and spawns. Other item attributes, container contents, houses and waypoints are left for later versions, as new sections.
 
-From code, `convertOtbm` returns the map and the same list:
+## Placing monsters
+
+A spawn is one monster on one tile, named by the id your server knows it by. There is no area and no radius. The time to come back is the monster's own, unless the spawn says another:
+
+```json
+{
+  "spawns": [
+    { "monster": "rat", "x": 1000, "y": 1000, "z": 8 },
+    { "monster": "dragon", "x": 1010, "y": 1004, "z": 8, "respawnSeconds": { "from": 450, "to": 900 } }
+  ]
+}
+```
+
+```bash
+npx pmap spawns --map map.pmap --points spawns.json --out map-with-spawns.pmap
+```
+
+They take the place of the ones the map had. From code, `withSpawns(map, spawns)` does the same, and `builder.spawn(...)` places them in a map being built. They are in `map.spawns`.
+
+## From code
+
+`convertOtbm` returns the map and the same list:
 
 ```ts
 import { inlineCountOf } from '@paradoxlab/otb'

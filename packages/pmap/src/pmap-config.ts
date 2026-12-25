@@ -31,7 +31,7 @@ export const CHECKSUM_BYTES = 4
 /** Position, tile count and item count of a chunk. */
 export const CHUNK_ENTRY_BYTES = 11
 
-export const Section = { Chunks: 'CHNK', Tiles: 'TILE', Towns: 'TOWN' } as const
+export const Section = { Chunks: 'CHNK', Tiles: 'TILE', Towns: 'TOWN', Spawns: 'SPWN' } as const
 
 export const CHUNKS_PER_BLOCK = 4096
 export const MAX_BYTES = 1 << 30

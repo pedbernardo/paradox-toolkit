@@ -7,7 +7,8 @@ import {
   PMAP_CHUNK_SIZE,
   POSITION_MAX
 } from './pmap-config.js'
-import type { PmapBuilder, PmapMap, PmapProperties, PmapTown } from './types.js'
+import { orderedSpawns } from './pmap-spawns.js'
+import type { PmapBuilder, PmapMap, PmapProperties, PmapSpawn, PmapTown } from './types.js'
 
 const COLUMNS_PER_ROW = 1 << (16 - CHUNK_SHIFT)
 const SID_MAX = 0xffff
@@ -43,10 +44,11 @@ export function createPmapBuilder(): PmapBuilder {
   const slots = new Map<number, number>()
   const cells: Int32Array[] = []
   const towns: PmapTown[] = []
+  const spawns: PmapSpawn[] = []
   let lastKey = -1
   let lastSlot = -1
 
-  return { tile, item, town, build }
+  return { tile, item, town, spawn, build }
 
   function tile(x: number, y: number, z: number, flags = 0): void {
     checkInteger(x, POSITION_MAX, 'x')
@@ -83,6 +85,10 @@ export function createPmapBuilder(): PmapBuilder {
 
   function town(added: PmapTown): void {
     towns.push({ ...added })
+  }
+
+  function spawn(added: PmapSpawn): void {
+    spawns.push({ ...added })
   }
 
   function slotFor(key: number): number {
@@ -141,6 +147,7 @@ export function createPmapBuilder(): PmapBuilder {
       }
       chunks.tileStart[c + 1] = t
     }
-    return { lineage, width, height, chunks, tiles, items, towns: [...towns] }
+    const places = { towns: [...towns], spawns: orderedSpawns(spawns) }
+    return { lineage, width, height, chunks, tiles, items, ...places }
   }
 }
