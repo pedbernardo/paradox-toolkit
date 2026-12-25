@@ -529,6 +529,16 @@ Flags are the ones of the OTBM: protection zone (1), no PvP (4), no logout (8), 
 
 `count` (u32), then per town: id (u32), temple x and y (u16 each) and floor (u8), and the name (u16 length in bytes, UTF-8).
 
+### `SPWN`: where monsters are born (at most one, and none in a map without them)
+
+| Field | Size | Description |
+|---|---|---|
+| Kinds | u16 count, then per kind its id (u16 length in bytes, UTF-8) | Each monster once |
+| Spawns | u32 count, then 7 bytes each: kind (u16, from 0), x and y (u16 each), floor (u8) | By floor, y, then x; no two on a tile |
+| Times | u32 count, then 12 bytes each: spawn (u32, from 0, rising), from and to in seconds (u32 each) | Only spawns with a time of their own |
+
+A tile need not exist for a spawn to be read: what runs the map says whether a monster fits there.
+
 ---
 
 ## Shared primitives
