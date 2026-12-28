@@ -59,9 +59,9 @@ describe('pmap example runs against the sample map', () => {
     expect(read.tiles.count).toBe(6)
     expect(countItems(read).get(4526)).toBe(6)
     expect(read.towns.map((town) => town.name)).toEqual(['Thais', 'Carlin'])
+    expect(read.texts).toHaveLength(1)
     expect(leftOut).toEqual([
       'attribute:actionId: 1',
-      'attribute:text: 1',
       'contained-item: 1',
       'house-tile: 1',
       'map:description: 1'
