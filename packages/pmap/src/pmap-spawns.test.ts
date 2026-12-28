@@ -2,9 +2,9 @@ import { deflateSync, inflateSync } from 'node:zlib'
 import { createBinaryWriter, utf8 } from '@paradoxlab/utils'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
+import { withSection } from '../tests/support/files.js'
 import { PROPERTIES } from '../tests/support/maps.js'
 import { createPmapBuilder } from './pmap-builder.js'
-import { crc32 } from './pmap-checksum.js'
 import { readPmap } from './pmap-reader.js'
 import { withSpawns } from './pmap-spawns.js'
 import { writePmap } from './pmap-writer.js'
@@ -50,26 +50,8 @@ const spawnsArbitrary = fc.uniqueArray(
 )
 
 /** The bytes of a map whose section of spawns is this one. */
-async function fileWith(spawns: Uint8Array): Promise<Uint8Array> {
-  const plain = await write(mapWith())
-  const count = new DataView(plain.buffer, plain.byteOffset).getUint32(20, true)
-  const tableEnd = 24 + count * 12
-  const stored = deflateSync(spawns)
-  const table = createBinaryWriter()
-  table.bytes(plain.subarray(0, 20))
-  table.u32(count + 1)
-  table.bytes(plain.subarray(24, tableEnd))
-  table.bytes(utf8.encode('SPWN'))
-  table.u32(stored.length)
-  table.u32(spawns.length)
-  const head = table.finish()
-  const out = createBinaryWriter()
-  out.bytes(head)
-  out.u32(crc32(head))
-  out.bytes(plain.subarray(tableEnd + 4))
-  out.bytes(stored)
-  return out.finish()
-}
+const fileWith = async (spawns: Uint8Array): Promise<Uint8Array> =>
+  withSection(await write(mapWith()), 'SPWN', spawns)
 
 type Field = [value: number, size: 1 | 2 | 4]
 
