@@ -29,11 +29,10 @@ The converter tells what it leaves out, by kind and count:
 ```
 map.pmap: 525175 tiles, 586588 items, 3 towns, OTB 1.3, 0.33 MB in 0.3 s
 Left out, since a .pmap does not hold it:
-  attribute:depotId: 62
   attribute:houseDoorId: 180
 ```
 
-Version 1 holds tiles, their flags, items, amounts, towns and spawns. Other item attributes, container contents, houses and waypoints are left for later versions, as new sections.
+Version 1 holds tiles, their flags, items, amounts, towns, spawns and depots. Other item attributes, container contents, houses and waypoints are left for later versions, as new sections.
 
 ## Placing monsters
 
@@ -53,6 +52,16 @@ npx pmap spawns --map map.pmap --points spawns.json --out map-with-spawns.pmap
 ```
 
 They take the place of the ones the map had. From code, `withSpawns(map, spawns)` does the same, and `builder.spawn(...)` places them in a map being built. They are in `map.spawns`.
+
+## Depots
+
+The town of a depot is kept with the item that opens it, not with its tile: `map.depots` lists each one as the index of the item and the id of the town. A map being built says it with the item, and the index is worked out when it is laid out:
+
+```ts
+builder.item(2589, 0, { depot: 1 })
+```
+
+Whether the item is a depot and the town exists is for what runs the map to check: the format knows no item.
 
 ## From code
 

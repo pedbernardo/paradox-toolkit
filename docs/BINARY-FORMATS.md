@@ -539,6 +539,12 @@ Flags are the ones of the OTBM: protection zone (1), no PvP (4), no logout (8), 
 
 A tile need not exist for a spawn to be read: what runs the map says whether a monster fits there.
 
+### `DEPO`: the items that open a depot (at most one, and none in a map without them)
+
+`count` (u32), then per depot: the item (u32), by its place among all the items of the map, and the id of its town (u32). In rising order of item, each once. The place counts the items of every `TILE` block, from 0.
+
+Whether the item is a depot, and the town one of `TOWN`, is for what runs the map to check.
+
 ---
 
 ## Shared primitives
