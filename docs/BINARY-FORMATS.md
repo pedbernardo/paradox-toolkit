@@ -545,6 +545,10 @@ A tile need not exist for a spawn to be read: what runs the map says whether a m
 
 Whether the item is a depot, and the town one of `TOWN`, is for what runs the map to check.
 
+### `TEXT`: what is written on items (at most one, and none in a map without any)
+
+`count` (u32), then per text: the item (u32), by its place among all the items of the map as in `DEPO`, the text, and who wrote it, each a u16 length in bytes and UTF-8. In rising order of item, each once. A text has at least a letter; nobody wrote it when the author is empty.
+
 ---
 
 ## Shared primitives

@@ -32,7 +32,7 @@ Left out, since a .pmap does not hold it:
   attribute:houseDoorId: 180
 ```
 
-Version 1 holds tiles, their flags, items, amounts, towns, spawns and depots. Other item attributes, container contents, houses and waypoints are left for later versions, as new sections.
+Version 1 holds tiles, their flags, items, amounts, towns, spawns, depots and what is written on items. Other item attributes, container contents, houses and waypoints are left for later versions, as new sections.
 
 ## Placing monsters
 
@@ -62,6 +62,17 @@ builder.item(2589, 0, { depot: 1 })
 ```
 
 Whether the item is a depot and the town exists is for what runs the map to check: the format knows no item.
+
+## Texts
+
+What the map has written on a sign, a book or any other item is in `map.texts`: the index of the item, the text, and who wrote it, empty for nobody. A map being built says it with the item:
+
+```ts
+builder.item(1429, 0, { text: 'Depot' })
+builder.item(1950, 0, { text: 'Day one.', author: 'Mago' })
+```
+
+Whether an item can be read, and from how far, is for what runs the map to say.
 
 ## From code
 
