@@ -18,6 +18,7 @@ export type {
   PmapReadOptions,
   PmapReadResult,
   PmapSpawn,
+  PmapText,
   PmapTiles,
   PmapTown,
   PmapWriteOptions

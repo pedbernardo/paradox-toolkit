@@ -108,6 +108,37 @@ describe('convertOtbm', () => {
     expect(omissions).not.toContainEqual(expect.objectContaining({ kind: 'attribute:depotId' }))
   })
 
+  it('keeps what is written on an item and who wrote it, and tells of who wrote nothing', () => {
+    const { map, omissions } = convertOtbm(
+      otbmOf((v) => {
+        v.area(256, 256, 7, null)
+        tile(v, 256, 256, () => {
+          v.item(4526, 'inline', null)
+          v.itemEnd()
+          v.item(1429, 'node', [{ kind: 'text', value: 'São Thaís' }])
+          v.itemEnd()
+          v.item(1950, 'node', [
+            { kind: 'writtenBy', value: 'Mago' },
+            { kind: 'text', value: 'once' }
+          ])
+          v.itemEnd()
+          v.item(1950, 'node', [
+            { kind: 'writtenBy', value: 'Mago' },
+            { kind: 'text', value: '' }
+          ])
+          v.itemEnd()
+        })
+        v.areaEnd()
+      })
+    )
+    expect(map.texts).toEqual([
+      { item: 1, text: 'São Thaís', author: '' },
+      { item: 2, text: 'once', author: 'Mago' }
+    ])
+    const ofItems = omissions.filter(({ kind }) => kind.startsWith('attribute:'))
+    expect(ofItems).toEqual([{ kind: 'attribute:writtenBy', count: 1 }])
+  })
+
   it('keeps tiles, flags, items in their order, amounts and towns', () => {
     const { map } = convertOtbm(RICH)
     expect(map.lineage).toEqual({ otbMajor: 3, otbMinor: 57 })
@@ -134,7 +165,6 @@ describe('convertOtbm', () => {
     expect(convertOtbm(RICH).omissions).toEqual([
       { kind: 'attribute:actionId', count: 1 },
       { kind: 'attribute:teleport', count: 1 },
-      { kind: 'attribute:text', count: 1 },
       { kind: 'contained-item', count: 3 },
       { kind: 'house-tile', count: 1 },
       { kind: 'map:description', count: 1 },

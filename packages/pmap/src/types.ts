@@ -33,10 +33,24 @@ export type PmapDepot = {
   readonly town: number
 }
 
+/** What the map has written on an item: a sign, a book. */
+export type PmapText = {
+  /** Its index in the columns of `PmapItems`. */
+  readonly item: number
+  /** At least a letter. */
+  readonly text: string
+  /** Who wrote it; empty for nobody. */
+  readonly author: string
+}
+
 /** What only a few items of a map have. */
 export type PmapItemMarks = {
   /** The id of the town whose depot it opens. */
   readonly depot?: number
+  /** What is written on it, at least a letter. */
+  readonly text?: string
+  /** Who wrote the text; says nothing without one. */
+  readonly author?: string
 }
 
 /**
@@ -88,6 +102,8 @@ export type PmapMap = {
   readonly spawns: readonly PmapSpawn[]
   /** By item, each once. */
   readonly depots: readonly PmapDepot[]
+  /** By item, each once. */
+  readonly texts: readonly PmapText[]
 }
 
 export type PmapProperties = Pick<PmapMap, 'lineage' | 'width' | 'height'>
@@ -139,7 +155,7 @@ export type ConvertOptions = {
 
 /** Something of the OTBM that the `.pmap` does not hold, and how many times it was there. */
 export type PmapOmission = {
-  /** e.g. `attribute:text`, `contained-item`, `house-tile`. */
+  /** e.g. `attribute:actionId`, `contained-item`, `house-tile`. */
   readonly kind: string
   readonly count: number
 }

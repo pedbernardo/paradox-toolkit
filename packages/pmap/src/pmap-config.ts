@@ -36,7 +36,8 @@ export const Section = {
   Tiles: 'TILE',
   Towns: 'TOWN',
   Spawns: 'SPWN',
-  Depots: 'DEPO'
+  Depots: 'DEPO',
+  Texts: 'TEXT'
 } as const
 
 export const CHUNKS_PER_BLOCK = 4096

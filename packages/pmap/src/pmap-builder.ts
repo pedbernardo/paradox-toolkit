@@ -9,6 +9,7 @@ import {
 } from './pmap-config.js'
 import { DEPOT_TOWN_MAX } from './pmap-depots.js'
 import { orderedSpawns } from './pmap-spawns.js'
+import { checkWords } from './pmap-texts.js'
 import type {
   PmapBuilder,
   PmapDepot,
@@ -16,6 +17,7 @@ import type {
   PmapMap,
   PmapProperties,
   PmapSpawn,
+  PmapText,
   PmapTown
 } from './types.js'
 
@@ -54,8 +56,9 @@ export function createPmapBuilder(): PmapBuilder {
   const cells: Int32Array[] = []
   const towns: PmapTown[] = []
   const spawns: PmapSpawn[] = []
-  // The depots of each tile that has any, by the items as they come.
+  // The depots and the texts of each tile that has any, by the items as they come.
   const depotsOf = new Map<number, PmapDepot[]>()
+  const textsOf = new Map<number, PmapText[]>()
   let lastKey = -1
   let lastSlot = -1
 
@@ -86,6 +89,7 @@ export function createPmapBuilder(): PmapBuilder {
     checkInteger(sid, SID_MAX, 'sid')
     checkInteger(amount, AMOUNT_MAX, 'amount')
     if (marks?.depot !== undefined) markDepot(marks.depot)
+    if (marks?.text !== undefined) markText(marks.text, marks.author ?? '')
     if (itemCount === sids.length) {
       sids = grown(sids, itemCount * 2)
       amounts = grown(amounts, itemCount * 2)
@@ -101,6 +105,14 @@ export function createPmapBuilder(): PmapBuilder {
     const depots = depotsOf.get(tileCount - 1) ?? []
     depots.push({ item: itemCount, town: ofTown })
     depotsOf.set(tileCount - 1, depots)
+  }
+
+  /** Has something be written on the item about to be added. */
+  function markText(text: string, author: string): void {
+    checkWords(text, author)
+    const texts = textsOf.get(tileCount - 1) ?? []
+    texts.push({ item: itemCount, text, author })
+    textsOf.set(tileCount - 1, texts)
   }
 
   function town(added: PmapTown): void {
@@ -148,6 +160,7 @@ export function createPmapBuilder(): PmapBuilder {
       amount: new Uint8Array(itemCount)
     }
     const depots: PmapDepot[] = []
+    const texts: PmapText[] = []
     let t = 0
     let i = 0
     for (let c = 0; c < keys.length; c++) {
@@ -161,6 +174,8 @@ export function createPmapBuilder(): PmapBuilder {
         tiles.flags[t] = flagsOf[from]!
         for (const depot of depotsOf.get(from) ?? [])
           depots.push({ item: depot.item - itemStartOf[from]! + i, town: depot.town })
+        for (const text of textsOf.get(from) ?? [])
+          texts.push({ ...text, item: text.item - itemStartOf[from]! + i })
         for (let source = itemStartOf[from]!; source < itemStartOf[from + 1]!; source++, i++) {
           items.sid[i] = sids[source]!
           items.amount[i] = amounts[source]!
@@ -170,7 +185,7 @@ export function createPmapBuilder(): PmapBuilder {
       }
       chunks.tileStart[c + 1] = t
     }
-    const places = { towns: [...towns], spawns: orderedSpawns(spawns), depots }
+    const places = { towns: [...towns], spawns: orderedSpawns(spawns), depots, texts }
     return { lineage, width, height, chunks, tiles, items, ...places }
   }
 }
