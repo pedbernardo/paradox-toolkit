@@ -26,6 +26,19 @@ export type PmapSpawn = {
   readonly respawnSeconds?: { readonly from: number; readonly to: number }
 }
 
+/** An item of the map that opens the depot of a town. */
+export type PmapDepot = {
+  /** Its index in the columns of `PmapItems`. */
+  readonly item: number
+  readonly town: number
+}
+
+/** What only a few items of a map have. */
+export type PmapItemMarks = {
+  /** The id of the town whose depot it opens. */
+  readonly depot?: number
+}
+
 /**
  * The chunks that have tiles, by floor, then row, then column. Chunk `c` holds the tiles
  * `tileStart[c]` to `tileStart[c + 1] - 1`.
@@ -73,6 +86,8 @@ export type PmapMap = {
   readonly towns: readonly PmapTown[]
   /** By floor, then row, then column, no two on a tile. */
   readonly spawns: readonly PmapSpawn[]
+  /** By item, each once. */
+  readonly depots: readonly PmapDepot[]
 }
 
 export type PmapProperties = Pick<PmapMap, 'lineage' | 'width' | 'height'>
@@ -81,7 +96,7 @@ export type PmapProperties = Pick<PmapMap, 'lineage' | 'width' | 'height'>
 export type PmapBuilder = {
   /** Starts a tile; throws `RangeError` for a position off the map or one given before. */
   tile(x: number, y: number, z: number, flags?: number): void
-  item(sid: number, amount?: number): void
+  item(sid: number, amount?: number, marks?: PmapItemMarks): void
   town(town: PmapTown): void
   /** Has a monster be born on a tile, in any order; `build` throws for two on the same one. */
   spawn(spawn: PmapSpawn): void

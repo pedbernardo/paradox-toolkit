@@ -18,14 +18,16 @@ export function convertOtbm(bytes: Uint8Array, options: ConvertOptions = {}): Co
   let header: OtbmHeader | undefined
   let depth = 0
 
-  /** The amount of an item, counting its other attributes as left out. */
-  const amountIn = (attributes: readonly OtbmItemAttribute[]): number => {
+  /** Adds an item with its amount and its depot, counting its other attributes as left out. */
+  const addItem = (sid: number, attributes: readonly OtbmItemAttribute[]): void => {
     let amount = 0
+    let depot: number | undefined
     for (const attribute of attributes) {
       if (attribute.kind === 'count') amount = attribute.value
+      else if (attribute.kind === 'depotId') depot = attribute.value
       else omit(`attribute:${attribute.kind}`)
     }
-    return amount
+    builder.item(sid, amount, depot === undefined ? undefined : { depot })
   }
 
   Otbm(options).read(bytes, {
@@ -44,7 +46,8 @@ export function convertOtbm(bytes: Uint8Array, options: ConvertOptions = {}): Co
     },
     item(sid, _form, attributes) {
       if (depth++ > 0) omit('contained-item')
-      else builder.item(sid, attributes === null ? 0 : amountIn(attributes))
+      else if (attributes === null) builder.item(sid)
+      else addItem(sid, attributes)
     },
     itemEnd: () => void depth--,
     town({ tail, ...town }) {

@@ -7,8 +7,17 @@ import {
   PMAP_CHUNK_SIZE,
   POSITION_MAX
 } from './pmap-config.js'
+import { DEPOT_TOWN_MAX } from './pmap-depots.js'
 import { orderedSpawns } from './pmap-spawns.js'
-import type { PmapBuilder, PmapMap, PmapProperties, PmapSpawn, PmapTown } from './types.js'
+import type {
+  PmapBuilder,
+  PmapDepot,
+  PmapItemMarks,
+  PmapMap,
+  PmapProperties,
+  PmapSpawn,
+  PmapTown
+} from './types.js'
 
 const COLUMNS_PER_ROW = 1 << (16 - CHUNK_SHIFT)
 const SID_MAX = 0xffff
@@ -45,6 +54,8 @@ export function createPmapBuilder(): PmapBuilder {
   const cells: Int32Array[] = []
   const towns: PmapTown[] = []
   const spawns: PmapSpawn[] = []
+  // The depots of each tile that has any, by the items as they come.
+  const depotsOf = new Map<number, PmapDepot[]>()
   let lastKey = -1
   let lastSlot = -1
 
@@ -70,10 +81,11 @@ export function createPmapBuilder(): PmapBuilder {
     tileCount++
   }
 
-  function item(sid: number, amount = 0): void {
+  function item(sid: number, amount = 0, marks?: PmapItemMarks): void {
     if (tileCount === 0) throw new Error('An item needs a tile: call tile() first')
     checkInteger(sid, SID_MAX, 'sid')
     checkInteger(amount, AMOUNT_MAX, 'amount')
+    if (marks?.depot !== undefined) markDepot(marks.depot)
     if (itemCount === sids.length) {
       sids = grown(sids, itemCount * 2)
       amounts = grown(amounts, itemCount * 2)
@@ -81,6 +93,14 @@ export function createPmapBuilder(): PmapBuilder {
     sids[itemCount] = sid
     amounts[itemCount] = amount
     itemCount++
+  }
+
+  /** Has the item about to be added open the depot of a town. */
+  function markDepot(ofTown: number): void {
+    checkInteger(ofTown, DEPOT_TOWN_MAX, 'town of a depot')
+    const depots = depotsOf.get(tileCount - 1) ?? []
+    depots.push({ item: itemCount, town: ofTown })
+    depotsOf.set(tileCount - 1, depots)
   }
 
   function town(added: PmapTown): void {
@@ -127,6 +147,7 @@ export function createPmapBuilder(): PmapBuilder {
       sid: new Uint16Array(itemCount),
       amount: new Uint8Array(itemCount)
     }
+    const depots: PmapDepot[] = []
     let t = 0
     let i = 0
     for (let c = 0; c < keys.length; c++) {
@@ -138,6 +159,8 @@ export function createPmapBuilder(): PmapBuilder {
         tiles.y[t] = chunks.y[c]! * PMAP_CHUNK_SIZE + (cell >> CHUNK_SHIFT)
         tiles.z[t] = chunks.z[c]!
         tiles.flags[t] = flagsOf[from]!
+        for (const depot of depotsOf.get(from) ?? [])
+          depots.push({ item: depot.item - itemStartOf[from]! + i, town: depot.town })
         for (let source = itemStartOf[from]!; source < itemStartOf[from + 1]!; source++, i++) {
           items.sid[i] = sids[source]!
           items.amount[i] = amounts[source]!
@@ -147,7 +170,7 @@ export function createPmapBuilder(): PmapBuilder {
       }
       chunks.tileStart[c + 1] = t
     }
-    const places = { towns: [...towns], spawns: orderedSpawns(spawns) }
+    const places = { towns: [...towns], spawns: orderedSpawns(spawns), depots }
     return { lineage, width, height, chunks, tiles, items, ...places }
   }
 }

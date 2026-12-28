@@ -37,7 +37,7 @@ describe('real maps through .pmap', () => {
   for (const { id } of fixtures().manifest.maps) {
     const fixture = fixtures().mapFixture(id)
     it.skipIf(fixture === undefined)(
-      `${id}: every tile, flag, item, amount and town of the OTBM, in the same order`,
+      `${id}: every tile, flag, item, amount, depot and town of the OTBM, in the same order`,
       async () => {
         const { map: file, itemsFile, otbm } = fixture!
         const bytes = readFixture(file)
@@ -51,6 +51,7 @@ describe('real maps through .pmap', () => {
         expect(skippedSections).toEqual([])
 
         const find = tileFinder(map)
+        const townOf = new Map(map.depots.map(({ item, town }) => [item, town]))
         const wrong: string[] = []
         let tiles = 0
         let items = 0
@@ -75,6 +76,8 @@ describe('real maps through .pmap', () => {
             const count = attributes?.find((attribute) => attribute.kind === 'count')?.value ?? 0
             const isSame = map.items.sid[slot] === sid && map.items.amount[slot] === count
             if (!isSame) wrong.push(`item ${sid} of tile ${at}`)
+            const town = attributes?.find((attribute) => attribute.kind === 'depotId')?.value
+            if (townOf.get(slot) !== town) wrong.push(`depot ${sid} of tile ${at}`)
             slot++
           },
           itemEnd: () => void depth--,

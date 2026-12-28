@@ -81,6 +81,33 @@ const RICH = otbmOf((v) => {
 })
 
 describe('convertOtbm', () => {
+  it('keeps the town each depot is of, with the item that opens it', () => {
+    const { map, omissions } = convertOtbm(
+      otbmOf((v) => {
+        v.area(256, 256, 7, null)
+        tile(v, 300, 260, () => {
+          v.item(4526, 'inline', null)
+          v.itemEnd()
+          v.item(2589, 'node', [
+            { kind: 'depotId', value: 3 },
+            { kind: 'actionId', value: 7 }
+          ])
+          v.itemEnd()
+        })
+        tile(v, 256, 256, () => {
+          v.item(2589, 'node', [{ kind: 'depotId', value: 1 }])
+          v.itemEnd()
+        })
+        v.areaEnd()
+      })
+    )
+    expect(map.depots).toEqual([
+      { item: 0, town: 1 },
+      { item: 2, town: 3 }
+    ])
+    expect(omissions).not.toContainEqual(expect.objectContaining({ kind: 'attribute:depotId' }))
+  })
+
   it('keeps tiles, flags, items in their order, amounts and towns', () => {
     const { map } = convertOtbm(RICH)
     expect(map.lineage).toEqual({ otbMajor: 3, otbMinor: 57 })

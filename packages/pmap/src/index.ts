@@ -9,6 +9,8 @@ export type {
   Inflate,
   PmapBuilder,
   PmapChunks,
+  PmapDepot,
+  PmapItemMarks,
   PmapItems,
   PmapLineage,
   PmapMap,
