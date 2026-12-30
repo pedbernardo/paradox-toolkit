@@ -43,6 +43,20 @@ export type PmapText = {
   readonly author: string
 }
 
+export type PmapPosition = {
+  readonly x: number
+  readonly y: number
+  readonly z: number
+}
+
+/** An item of the map that takes whoever steps on it somewhere else. */
+export type PmapTeleport = {
+  /** Its index in the columns of `PmapItems`. */
+  readonly item: number
+  /** Where it takes to. */
+  readonly to: PmapPosition
+}
+
 /** What only a few items of a map have. */
 export type PmapItemMarks = {
   /** The id of the town whose depot it opens. */
@@ -51,6 +65,8 @@ export type PmapItemMarks = {
   readonly text?: string
   /** Who wrote the text; says nothing without one. */
   readonly author?: string
+  /** Where it takes whoever steps on it. */
+  readonly teleport?: PmapPosition
 }
 
 /**
@@ -104,6 +120,8 @@ export type PmapMap = {
   readonly depots: readonly PmapDepot[]
   /** By item, each once. */
   readonly texts: readonly PmapText[]
+  /** By item, each once. */
+  readonly teleports: readonly PmapTeleport[]
 }
 
 export type PmapProperties = Pick<PmapMap, 'lineage' | 'width' | 'height'>

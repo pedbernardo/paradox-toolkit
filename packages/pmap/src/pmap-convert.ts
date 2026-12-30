@@ -2,7 +2,7 @@ import { Otbm } from '@paradoxlab/otbm'
 import type { OtbmHeader, OtbmItemAttribute } from '@paradoxlab/otbm'
 import { ParseError } from '@paradoxlab/utils'
 import { createPmapBuilder } from './pmap-builder.js'
-import type { ConvertOptions, ConvertResult, PmapItemMarks } from './types.js'
+import type { ConvertOptions, ConvertResult, PmapItemMarks, PmapPosition } from './types.js'
 
 /**
  * Reads an OTBM into a map, straight from its events, with no object per tile. Whatever a `.pmap`
@@ -19,18 +19,22 @@ export function convertOtbm(bytes: Uint8Array, options: ConvertOptions = {}): Co
   let depth = 0
 
   /**
-   * Adds an item with its amount, its depot and what is written on it, counting its other attributes
-   * as left out.
+   * Adds an item with its amount, its depot, where it takes to and what is written on it, counting its
+   * other attributes as left out.
    */
   const addItem = (sid: number, attributes: readonly OtbmItemAttribute[]): void => {
     let amount = 0
     let depot: number | undefined
+    let teleport: PmapPosition | undefined
     let text = ''
     let author = ''
     for (const attribute of attributes) {
       if (attribute.kind === 'count') amount = attribute.value
       else if (attribute.kind === 'depotId') depot = attribute.value
-      else if (attribute.kind === 'text') text = attribute.value
+      else if (attribute.kind === 'teleport') {
+        const { x, y, z } = attribute
+        teleport = { x, y, z }
+      } else if (attribute.kind === 'text') text = attribute.value
       else if (attribute.kind === 'writtenBy') author = attribute.value
       else omit(`attribute:${attribute.kind}`)
     }
@@ -38,6 +42,7 @@ export function convertOtbm(bytes: Uint8Array, options: ConvertOptions = {}): Co
     if (text === '' && author !== '') omit('attribute:writtenBy')
     const marks: PmapItemMarks = {
       ...(depot === undefined ? {} : { depot }),
+      ...(teleport === undefined ? {} : { teleport }),
       ...(text === '' ? {} : { text, author })
     }
     builder.item(sid, amount, marks)

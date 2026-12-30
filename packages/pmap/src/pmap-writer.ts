@@ -15,6 +15,7 @@ import {
 } from './pmap-config.js'
 import { checkDepots, encodeDepots } from './pmap-depots.js'
 import { checkSpawns, encodeSpawns } from './pmap-spawns.js'
+import { checkTeleports, encodeTeleports } from './pmap-teleports.js'
 import { checkTexts, encodeTexts } from './pmap-texts.js'
 import type { PmapMap, PmapWriteOptions } from './types.js'
 
@@ -37,16 +38,19 @@ export async function writePmap(map: PmapMap, options: PmapWriteOptions): Promis
   checkSpawns(map.spawns)
   checkDepots(map.depots, map.items.count)
   checkTexts(map.texts, map.items.count)
+  checkTeleports(map.teleports, map.items.count)
   const sections: RawSection[] = [{ tag: Section.Chunks, bytes: encodeChunks(map, perBlock) }]
   for (let first = 0; first < map.chunks.count; first += perBlock) {
     const end = Math.min(first + perBlock, map.chunks.count)
     sections.push({ tag: Section.Tiles, bytes: encodeTiles(map, first, end) })
   }
   sections.push({ tag: Section.Towns, bytes: encodeTowns(map) })
-  // A map without spawns, depots or texts is the same file as before there were any.
+  // A map without any of the next ones is the same file as before there were any.
   if (map.spawns.length > 0) sections.push({ tag: Section.Spawns, bytes: encodeSpawns(map.spawns) })
   if (map.depots.length > 0) sections.push({ tag: Section.Depots, bytes: encodeDepots(map.depots) })
   if (map.texts.length > 0) sections.push({ tag: Section.Texts, bytes: encodeTexts(map.texts) })
+  if (map.teleports.length > 0)
+    sections.push({ tag: Section.Teleports, bytes: encodeTeleports(map.teleports) })
 
   const stored: Uint8Array[] = []
   for (const { bytes } of sections) stored.push(await options.deflate(bytes))

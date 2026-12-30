@@ -108,6 +108,12 @@ describe('convertOtbm', () => {
     expect(omissions).not.toContainEqual(expect.objectContaining({ kind: 'attribute:depotId' }))
   })
 
+  it('keeps where a teleport takes to', () => {
+    const { map, omissions } = convertOtbm(RICH)
+    expect(map.teleports).toEqual([{ item: 0, to: { x: 1, y: 2, z: 3 } }])
+    expect(omissions).not.toContainEqual(expect.objectContaining({ kind: 'attribute:teleport' }))
+  })
+
   it('keeps what is written on an item and who wrote it, and tells of who wrote nothing', () => {
     const { map, omissions } = convertOtbm(
       otbmOf((v) => {
@@ -164,7 +170,6 @@ describe('convertOtbm', () => {
   it('tells everything it leaves out', () => {
     expect(convertOtbm(RICH).omissions).toEqual([
       { kind: 'attribute:actionId', count: 1 },
-      { kind: 'attribute:teleport', count: 1 },
       { kind: 'contained-item', count: 3 },
       { kind: 'house-tile', count: 1 },
       { kind: 'map:description', count: 1 },

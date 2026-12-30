@@ -19,6 +19,7 @@ import {
 } from './pmap-config.js'
 import { readDepots } from './pmap-depots.js'
 import { readSpawns } from './pmap-spawns.js'
+import { readTeleports } from './pmap-teleports.js'
 import { readTexts } from './pmap-texts.js'
 import type {
   PmapItems,
@@ -98,8 +99,11 @@ export async function readPmap(
   const texts = has(Section.Texts)
     ? await open(only(sections, Section.Texts), (reader) => readTexts(reader, itemCount))
     : []
+  const teleports = has(Section.Teleports)
+    ? await open(only(sections, Section.Teleports), (reader) => readTeleports(reader, itemCount))
+    : []
   return {
-    map: { ...properties, chunks, tiles, items, towns, spawns, depots, texts },
+    map: { ...properties, chunks, tiles, items, towns, spawns, depots, texts, teleports },
     skippedSections: sections.filter(({ tag }) => !KNOWN.has(tag)).map(({ tag }) => tag)
   }
 }
