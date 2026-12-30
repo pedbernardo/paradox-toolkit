@@ -549,6 +549,10 @@ Whether the item is a depot, and the town one of `TOWN`, is for what runs the ma
 
 `count` (u32), then per text: the item (u32), by its place among all the items of the map as in `DEPO`, the text, and who wrote it, each a u16 length in bytes and UTF-8. In rising order of item, each once. A text has at least a letter; nobody wrote it when the author is empty.
 
+### `TELE`: where teleports take to (at most one, and none in a map without any)
+
+`count` (u32), then per teleport: the item (u32), by its place among all the items of the map as in `DEPO`, and the destination: x (u16), y (u16) and z (u8, at most 15). In rising order of item, each once. Whether there is a tile at the destination is for what runs the map to check.
+
 ---
 
 ## Shared primitives

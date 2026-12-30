@@ -32,7 +32,7 @@ Left out, since a .pmap does not hold it:
   attribute:houseDoorId: 180
 ```
 
-Version 1 holds tiles, their flags, items, amounts, towns, spawns, depots and what is written on items. Other item attributes, container contents, houses and waypoints are left for later versions, as new sections.
+Version 1 holds tiles, their flags, items, amounts, towns, spawns, depots, what is written on items and where teleports take to. Other item attributes, container contents, houses and waypoints are left for later versions, as new sections.
 
 ## Placing monsters
 
@@ -73,6 +73,16 @@ builder.item(1950, 0, { text: 'Day one.', author: 'Mago' })
 ```
 
 Whether an item can be read, and from how far, is for what runs the map to say.
+
+## Teleports
+
+Where an item takes whoever steps on it is in `map.teleports`: the index of the item and the position. A map being built says it with the item:
+
+```ts
+builder.item(1387, 0, { teleport: { x: 1032, y: 1032, z: 7 } })
+```
+
+Whether the item is a teleport, and there is a tile where it leads, is for what runs the map to check.
 
 ## From code
 
