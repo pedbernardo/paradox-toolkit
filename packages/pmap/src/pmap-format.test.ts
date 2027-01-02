@@ -1,12 +1,17 @@
 import { deflateSync, inflateSync } from 'node:zlib'
-import { ParseError, createBinaryWriter, utf8 } from '@paradoxlab/utils'
+import {
+  ParseError,
+  crc32,
+  createBinaryWriter,
+  deflateWeb,
+  inflateWeb,
+  utf8
+} from '@paradoxlab/utils'
 import fc from 'fast-check'
 import { describe, expect, it, vi } from 'vitest'
 import { withSection } from '../tests/support/files.js'
 import { PROPERTIES, mapOf, tilesArbitrary, townsArbitrary } from '../tests/support/maps.js'
 import { createPmapBuilder } from './pmap-builder.js'
-import { crc32 } from './pmap-checksum.js'
-import { deflateWeb, inflateWeb } from './pmap-compression.js'
 import { PmapTileFlag, Section } from './pmap-config.js'
 import { readPmap } from './pmap-reader.js'
 import { writePmap } from './pmap-writer.js'
@@ -216,7 +221,7 @@ describe('.pmap', () => {
     ],
     ['has 0 bytes, not 5', [oneChunk, goodTiles, { ...NO_TOWNS, bytes: pack(), size: 5 }]],
     [
-      'on floor 16',
+      'z of town 1',
       [
         oneChunk,
         goodTiles,

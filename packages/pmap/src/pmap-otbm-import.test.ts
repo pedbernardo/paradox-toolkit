@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { plainTiles } from '../tests/support/maps.js'
 import { emitTile, otbmOf, tileOtbm } from '../tests/support/otbm.js'
 import { marksOf } from './pmap-marks.js'
-import { fromOtbm } from './pmap-from-otbm.js'
+import { fromOtbm } from './pmap-otbm-import.js'
 import type { FromOtbmOptions } from './types.js'
 
 const ENGLISH = { language: 'en' }

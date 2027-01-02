@@ -14,9 +14,9 @@ import type {
   OtbmSpawnArea,
   OtbmVisitor
 } from '@paradoxlab/otbm'
-import { fromOtbm } from '../src/pmap-from-otbm.js'
+import { fromOtbm } from '../src/pmap-otbm-import.js'
 import { readPmap } from '../src/pmap-reader.js'
-import { toOtbm } from '../src/pmap-to-otbm.js'
+import { toOtbm } from '../src/pmap-otbm-export.js'
 import { writePmap } from '../src/pmap-writer.js'
 
 const NOT_KEPT = new Set([

@@ -1,7 +1,6 @@
-import { BinaryReaderError, ParseError, createBinaryReader, utf8 } from '@paradoxlab/utils'
+import { BinaryReaderError, ParseError, crc32, createBinaryReader, utf8 } from '@paradoxlab/utils'
 import type { BinaryReader } from '@paradoxlab/utils'
 import { checkRead } from './pmap-check.js'
-import { crc32 } from './pmap-checksum.js'
 import {
   CHECKSUM_BYTES,
   CHUNK_AREA,
@@ -20,20 +19,11 @@ import {
   Section
 } from './pmap-config.js'
 import { noneContained, readContained } from './pmap-contained.js'
-import { readHouses } from './pmap-houses.js'
 import { checkLanguages, readLanguage, withLanguages } from './pmap-languages.js'
 import type { ReadLanguage } from './pmap-languages.js'
 import { MARKS, emptyMarkLists, readMarks } from './pmap-marks.js'
-import { readNpcs } from './pmap-npcs.js'
-import { readSpawns } from './pmap-spawns.js'
-import type {
-  PmapItems,
-  PmapMap,
-  PmapProperties,
-  PmapReadOptions,
-  PmapTiles,
-  PmapTown
-} from './types.js'
+import { PLACES, TOWNS, emptyPlaces, readPlaces } from './pmap-places.js'
+import type { PmapItems, PmapMap, PmapProperties, PmapReadOptions, PmapTiles } from './types.js'
 
 const CHUNK_POSITION_MAX = (1 << (16 - CHUNK_SHIFT)) - 1
 const KNOWN: ReadonlySet<string> = new Set(Object.values(Section))
@@ -92,7 +82,8 @@ export async function readPmap(bytes: Uint8Array, options: PmapReadOptions): Pro
     const end = Math.min(first + perBlock, chunks.count)
     await open(block, (reader) => readTiles(reader, directory, first, end, tiles, items))
   }
-  const towns = await open(only(sections, Section.Towns), readTowns)
+  const places = emptyPlaces()
+  await open(only(sections, TOWNS.tag), (reader) => readPlaces(reader, TOWNS, places, tileCount))
   const openAny = async <T>(tag: string, none: T, decode: (reader: BinaryReader) => T) => {
     const section = sections.find((stored) => stored.tag === tag)
     return section === undefined ? none : open(section, decode)
@@ -100,7 +91,8 @@ export async function readPmap(bytes: Uint8Array, options: PmapReadOptions): Pro
   const contained = await openAny(Section.Contained, noneContained(), (reader) =>
     readContained(reader, itemCount)
   )
-  const houses = await openAny(Section.Houses, [], (reader) => readHouses(reader, tileCount))
+  for (const spec of PLACES)
+    await openAny(spec.tag, undefined, (reader) => readPlaces(reader, spec, places, tileCount))
   const marks = emptyMarkLists()
   for (const spec of MARKS)
     await openAny(spec.tag, undefined, (reader) =>
@@ -111,6 +103,7 @@ export async function readPmap(bytes: Uint8Array, options: PmapReadOptions): Pro
     if (section.tag === Section.Language) languages.push(await open(section, readLanguage))
 
   const { texts, descriptions } = marks
+  const { towns, houses } = places
   const map: PmapMap = {
     ...properties,
     ...info,
@@ -118,8 +111,7 @@ export async function readPmap(bytes: Uint8Array, options: PmapReadOptions): Pro
     tiles,
     items,
     contained,
-    spawns: await openAny(Section.Spawns, [], readSpawns),
-    npcs: await openAny(Section.Npcs, [], readNpcs),
+    ...places,
     ...marks,
     ...withLanguages({ texts, descriptions, towns, houses }, languages)
   }
@@ -313,16 +305,4 @@ function readIndexes(reader: BinaryReader, limit: number): Uint32Array {
     indexes[n] = last = index
   }
   return indexes
-}
-
-function readTowns(reader: BinaryReader): PmapTown[] {
-  const count = reader.u32()
-  const towns: PmapTown[] = []
-  for (let n = 0; n < count; n++) {
-    const id = reader.u32()
-    const [x, y, z] = [reader.u16(), reader.u16(), reader.u8()]
-    if (z > FLOOR_MAX) throw new ParseError(`Invalid .pmap: town ${id} is on floor ${z}`)
-    towns.push({ id, name: reader.str(reader.u16()), x, y, z })
-  }
-  return towns
 }

@@ -1,6 +1,5 @@
 import { deflateSync } from 'node:zlib'
-import { createBinaryWriter, utf8 } from '@paradoxlab/utils'
-import { crc32 } from '../../src/pmap-checksum.js'
+import { crc32, createBinaryWriter, utf8 } from '@paradoxlab/utils'
 
 /** The bytes of a file with one more section, whatever it holds. */
 export function withSection(plain: Uint8Array, tag: string, section: Uint8Array): Uint8Array {

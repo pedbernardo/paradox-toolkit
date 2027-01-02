@@ -1,6 +1,5 @@
-import { createBinaryWriter, utf8 } from '@paradoxlab/utils'
-import { checkInteger, checkPosition, checkString } from './pmap-check.js'
-import { crc32 } from './pmap-checksum.js'
+import { crc32, createBinaryWriter, utf8 } from '@paradoxlab/utils'
+import { checkInteger, checkString } from './pmap-check.js'
 import {
   CHUNKS_PER_BLOCK,
   CHUNK_AREA,
@@ -14,11 +13,9 @@ import {
   U32_MAX
 } from './pmap-config.js'
 import { checkContained, encodeContained } from './pmap-contained.js'
-import { checkHouses, encodeHouses } from './pmap-houses.js'
 import { checkLanguages, encodeLanguages } from './pmap-languages.js'
 import { MARKS, checkMarks, encodeMarks } from './pmap-marks.js'
-import { checkNpcs, encodeNpcs } from './pmap-npcs.js'
-import { checkSpawns, encodeSpawns } from './pmap-spawns.js'
+import { PLACES, TOWNS, checkPlaces, encodePlaces } from './pmap-places.js'
 import type { PmapMap, PmapWriteOptions } from './types.js'
 
 const ITEMS_PER_TILE_MAX = 0xffff
@@ -37,9 +34,7 @@ export async function writePmap(map: PmapMap, options: PmapWriteOptions): Promis
   checkOrder(map)
   const itemCount = map.items.count + map.contained.count
   checkContained(map.contained, map.items.count)
-  checkHouses(map.houses, map.tiles.count)
-  checkSpawns(map.spawns)
-  checkNpcs(map.npcs)
+  for (const spec of [TOWNS, ...PLACES]) checkPlaces(map, spec, map.tiles.count)
   for (const spec of MARKS) checkMarks(map, spec, itemCount)
   checkLanguages(map)
   const sections = sectionsOf(map, perBlock)
@@ -79,15 +74,13 @@ function sectionsOf(map: PmapMap, perBlock: number): RawSection[] {
     const end = Math.min(first + perBlock, map.chunks.count)
     sections.push({ tag: Section.Tiles, bytes: encodeTiles(map, first, end) })
   }
-  sections.push({ tag: Section.Towns, bytes: encodeTowns(map) })
+  sections.push({ tag: TOWNS.tag, bytes: encodePlaces(map, TOWNS) })
   // A map without any of the next ones takes no byte for them.
   const addAny = (tag: string, count: number, encode: () => Uint8Array): void => {
     if (count > 0) sections.push({ tag, bytes: encode() })
   }
   addAny(Section.Contained, map.contained.count, () => encodeContained(map.contained))
-  addAny(Section.Houses, map.houses.length, () => encodeHouses(map.houses))
-  addAny(Section.Spawns, map.spawns.length, () => encodeSpawns(map.spawns))
-  addAny(Section.Npcs, map.npcs.length, () => encodeNpcs(map.npcs))
+  for (const spec of PLACES) addAny(spec.tag, map[spec.list].length, () => encodePlaces(map, spec))
   for (const spec of MARKS) addAny(spec.tag, map[spec.list].length, () => encodeMarks(map, spec))
   for (const bytes of encodeLanguages(map)) sections.push({ tag: Section.Language, bytes })
   return sections
@@ -155,34 +148,16 @@ function othersThanZero(column: Uint8Array | Uint32Array, from: number, to: numb
   return indexes
 }
 
-function encodeTowns({ towns }: PmapMap): Uint8Array {
-  const out = createBinaryWriter({ text: utf8 })
-  out.u32(towns.length)
-  for (const { id, name, x, y, z } of towns) {
-    out.u32(id)
-    out.u16(x)
-    out.u16(y)
-    out.u8(z)
-    out.str(name)
-  }
-  return out.finish()
-}
-
 const cellOf = (x: number, y: number): number =>
   ((y & CHUNK_MASK) << CHUNK_SHIFT) | (x & CHUNK_MASK)
 
 /** The columns hold only what fits them; these numbers are plain, and would be cut when written. */
-function checkProperties({ lineage, width, height, description, towns }: PmapMap): void {
+function checkProperties({ lineage, width, height, description }: PmapMap): void {
   checkInteger(lineage.otbMajor, U32_MAX, 'otbMajor')
   checkInteger(lineage.otbMinor, U32_MAX, 'otbMinor')
   checkInteger(width, POSITION_MAX, 'width')
   checkInteger(height, POSITION_MAX, 'height')
   checkString(description, 'description of the map')
-  for (const town of towns) {
-    checkInteger(town.id, U32_MAX, 'town id')
-    checkPosition(town, `town ${town.id}`)
-    checkString(town.name, `name of town ${town.id}`)
-  }
 }
 
 /** Refuses columns that are not in the order of the format, which would be written as another map. */

@@ -9,12 +9,11 @@ import type { OtbFile } from '@paradoxlab/otb'
 import { TEXT_CODECS } from '@paradoxlab/utils'
 import type { TextCodec } from '@paradoxlab/utils'
 import { Command, InvalidArgumentError } from 'commander'
-import { placeOf } from './pmap-check.js'
-import { fromOtbm } from './pmap-from-otbm.js'
+import { fromOtbm } from './pmap-otbm-import.js'
 import { translationFileOf, withTranslations } from './pmap-languages.js'
 import { readPmap } from './pmap-reader.js'
-import { withSpawns } from './pmap-spawns.js'
-import { toOtbm } from './pmap-to-otbm.js'
+import { withSpawns } from './pmap-places.js'
+import { toOtbm } from './pmap-otbm-export.js'
 import { writePmap } from './pmap-writer.js'
 import type {
   CreatureNames,
@@ -209,13 +208,7 @@ type SpawnOptions = { map: string; points: string; out: string }
 
 /** Puts the spawns of a JSON file in a map, in place of the ones it has. */
 async function placeSpawns({ map: path, points, out }: SpawnOptions): Promise<void> {
-  const map = await readMap(path)
-  const placed = withSpawns(map, spawnsIn(readJson(points)))
-  const { x, y, z } = map.tiles
-  const tiles = new Set(Array.from(x, (_, t) => placeOf({ x: x[t]!, y: y[t]!, z: z[t]! })))
-  const lost = placed.spawns.filter((spawn) => !tiles.has(placeOf(spawn)))
-  if (lost.length > 0)
-    throw new Error(`no tile at ${lost.map((at) => `${at.x},${at.y},${at.z}`).join(' ')}`)
+  const placed = withSpawns(await readMap(path), spawnsIn(readJson(points)))
   const size = await writeMap(out, placed)
   console.log(`${resolve(out)}: ${placed.spawns.length} spawns, ${megabytes(size)}`)
 }

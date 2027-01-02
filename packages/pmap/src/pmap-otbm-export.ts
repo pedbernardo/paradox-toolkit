@@ -11,9 +11,9 @@ import { U16_MAX } from './pmap-config.js'
 import { contentsOf } from './pmap-contained.js'
 import { checkLanguage, nameIn, textIn } from './pmap-languages.js'
 import { MARKS, marksOf } from './pmap-marks.js'
-import { DIRECTIONS } from './pmap-npcs.js'
-import { createOmissions } from './pmap-omissions.js'
-import type { Omissions } from './pmap-omissions.js'
+import { DIRECTIONS } from './pmap-places.js'
+import { createOmissions } from './pmap-otbm-omissions.js'
+import type { Omissions } from './pmap-otbm-omissions.js'
 import type { PmapItemMarks, PmapMap, ToOtbmOptions, ToOtbmResult } from './types.js'
 
 /** Chunks on each side of a tile area of an OTBM, as a shift. */

@@ -5,8 +5,8 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { PROPERTIES, mapOf, tilesArbitrary, townsArbitrary } from '../tests/support/maps.js'
 import { createPmapBuilder } from './pmap-builder.js'
-import { fromOtbm } from './pmap-from-otbm.js'
-import { toOtbm } from './pmap-to-otbm.js'
+import { fromOtbm } from './pmap-otbm-import.js'
+import { toOtbm } from './pmap-otbm-export.js'
 import type { PmapBuilder, PmapItemMarks, PmapMap } from './types.js'
 
 function build(body: (builder: PmapBuilder) => void, properties = {}): PmapMap {

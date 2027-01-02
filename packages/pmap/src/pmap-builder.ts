@@ -8,12 +8,10 @@ import {
   PMAP_CHUNK_SIZE,
   POSITION_MAX
 } from './pmap-config.js'
-import { checkHouse, checkHouses } from './pmap-houses.js'
 import { checkLanguages } from './pmap-languages.js'
 import { addMarks, emptyMarkLists } from './pmap-marks.js'
 import type { MarkList } from './pmap-marks.js'
-import { orderedNpcs } from './pmap-npcs.js'
-import { orderedSpawns } from './pmap-spawns.js'
+import { PLACES, checkHouse, checkPlaces, inPlaceOrder } from './pmap-places.js'
 import type {
   PmapBuilder,
   PmapContained,
@@ -250,11 +248,11 @@ export function createPmapBuilder(): PmapBuilder {
       contained: layOutContained(numberOf),
       towns: [...towns],
       houses: housesWith(tilesOf),
-      spawns: orderedSpawns(spawns),
-      npcs: orderedNpcs(npcs),
+      spawns: inPlaceOrder(spawns),
+      npcs: inPlaceOrder(npcs),
       ...marksWith(numberOf)
     }
-    checkHouses(map.houses, tileCount)
+    for (const spec of PLACES) checkPlaces(map, spec, tileCount)
     checkLanguages(map)
     return map
   }

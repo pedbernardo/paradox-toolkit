@@ -6,7 +6,7 @@ import { withSection } from '../tests/support/files.js'
 import { PROPERTIES } from '../tests/support/maps.js'
 import { createPmapBuilder } from './pmap-builder.js'
 import { readPmap } from './pmap-reader.js'
-import { withSpawns } from './pmap-spawns.js'
+import { withSpawns } from './pmap-places.js'
 import { writePmap } from './pmap-writer.js'
 import type { PmapMap, PmapSpawn } from './types.js'
 
@@ -101,9 +101,17 @@ describe('spawns of a .pmap', () => {
 
   it('take the place of those of a map, which is left as it was', () => {
     const map = mapWith(RAT)
-    expect(withSpawns(map, [DRAGON]).spawns).toEqual([DRAGON])
-    expect(withSpawns(map, [DRAGON]).tiles).toBe(map.tiles)
+    const bat = { ...RAT, monster: 'bat' }
+    expect(withSpawns(map, [bat]).spawns).toEqual([bat])
+    expect(withSpawns(map, [bat]).tiles).toBe(map.tiles)
     expect(map.spawns).toEqual([RAT])
+  })
+
+  it('take the place of others only where the map has a tile', () => {
+    const map = mapWith()
+    expect(() => withSpawns(map, [DRAGON, RAT])).toThrow('no tile at 9,21,7, where')
+    expect(() => withSpawns(map, [RAT, RAT])).toThrow('given twice')
+    expect(withSpawns(map, []).spawns).toEqual([])
   })
 
   it.each<[string, PmapSpawn]>([

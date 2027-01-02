@@ -1,4 +1,6 @@
-import type { TextCodec } from '@paradoxlab/utils'
+import type { Deflate, Inflate, TextCodec } from '@paradoxlab/utils'
+
+export type { Deflate, Inflate }
 
 /** The OTB version the sids belong to: a sid means nothing outside its lineage. */
 export type PmapLineage = {
@@ -250,15 +252,6 @@ export type PmapBuilder = {
   npc(npc: PmapNpc): void
   build(properties: PmapProperties): PmapMap
 }
-
-/** Compresses bytes with zlib's deflate, e.g. `deflateSync` of `node:zlib`. */
-export type Deflate = (data: Uint8Array) => Uint8Array | Promise<Uint8Array>
-
-/**
- * Undoes `Deflate`. `size` is how many bytes must come out: stop past it, or a small hostile file
- * could fill the memory. In Node: `(data, size) => inflateSync(data, { maxOutputLength: size })`.
- */
-export type Inflate = (data: Uint8Array, size: number) => Uint8Array | Promise<Uint8Array>
 
 export type PmapWriteOptions = {
   deflate: Deflate

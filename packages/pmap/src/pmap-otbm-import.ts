@@ -3,9 +3,9 @@ import type { OtbmHeader, OtbmItemAttribute, OtbmSpawnArea } from '@paradoxlab/o
 import { ParseError } from '@paradoxlab/utils'
 import { placeOf } from './pmap-check.js'
 import { createPmapBuilder } from './pmap-builder.js'
-import { DIRECTIONS } from './pmap-npcs.js'
-import { createOmissions, creatureIds } from './pmap-omissions.js'
-import type { Omissions } from './pmap-omissions.js'
+import { DIRECTIONS } from './pmap-places.js'
+import { createOmissions, creatureIds } from './pmap-otbm-omissions.js'
+import type { Omissions } from './pmap-otbm-omissions.js'
 import type {
   FromOtbmOptions,
   FromOtbmResult,

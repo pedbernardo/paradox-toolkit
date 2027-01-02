@@ -4,9 +4,9 @@
 import { deflateSync, inflateSync } from 'node:zlib'
 import { fixtures, readFixture } from '@paradoxlab/fixtures'
 import { Otb, inlineCountOf } from '@paradoxlab/otb'
-import { fromOtbm } from '../src/pmap-from-otbm.js'
+import { fromOtbm } from '../src/pmap-otbm-import.js'
 import { readPmap } from '../src/pmap-reader.js'
-import { toOtbm } from '../src/pmap-to-otbm.js'
+import { toOtbm } from '../src/pmap-otbm-export.js'
 import { writePmap } from '../src/pmap-writer.js'
 
 const asked = process.argv.slice(2)

@@ -4,9 +4,9 @@ export { readPmap } from './pmap-reader.js'
 export { contentsOf, tileOf } from './pmap-contained.js'
 export { marksOf } from './pmap-marks.js'
 export { nameIn, textIn, translationFileOf, withTranslations } from './pmap-languages.js'
-export { withSpawns } from './pmap-spawns.js'
+export { withSpawns } from './pmap-places.js'
 export { writePmap } from './pmap-writer.js'
-export { deflateWeb, inflateWeb } from './pmap-compression.js'
+export { deflateWeb, inflateWeb } from '@paradoxlab/utils'
 export type {
   Deflate,
   Inflate,
