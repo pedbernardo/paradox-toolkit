@@ -92,6 +92,22 @@ const out = otbm.write(composeOtbm(layout.layout(), myModelAsTileSource))
 
 The composer writes areas and tiles in their original order (an unedited map comes back byte for byte), skips deleted tiles, and puts new tiles in canonical 256×256 areas after the original ones. Your model implements `OtbmTileSource`: `hasTile`, `emitTile` and `forEachTile`. See [`examples/src/otbm-compose.ts`](../../examples/src/otbm-compose.ts).
 
+## Spawn and house files
+
+Editors keep spawns and houses in XML files beside the map. Their readers give plain objects, with each creature at its place on the map instead of relative to its spawn:
+
+```ts
+import { readHouseXml, readSpawnXml, writeHouseXml, writeSpawnXml } from '@paradoxlab/otbm'
+
+const spawns = readSpawnXml(spawnBytes) // { x, y, z, radius, creatures: [{ kind, name, x, y, … }] }[]
+const houses = readHouseXml(houseBytes) // { id, name, entry, rent, townId, guildhall }[]
+
+writeSpawnXml(spawns)
+writeHouseXml(houses, (id) => tilesOfHouse.get(id) ?? 0) // the size is counted, not trusted
+```
+
+Attributes they do not model are in `extra`, and written back. Files are read in UTF-8, or in windows-1252 when they are not valid UTF-8, and written in UTF-8; pass `{ text }` for another codec. A malformed file is a `ParseError`.
+
 ## Strings
 
 Strings are read with a text codec, windows-1252 by default; maps written in Polish, Russian or UTF-8 need `windows1250`, `windows1251` or `utf8` from `@paradoxlab/utils`. Every built-in codec gives back the original bytes of an unedited string, and writing a character the codec cannot represent throws `UnencodableTextError`. `detectTextCodec` suggests a codec from a map's strings ([example](../../examples/src/otbm-detect-codec.ts)).
