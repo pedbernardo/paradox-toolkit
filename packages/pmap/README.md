@@ -20,30 +20,7 @@ npm install @paradoxlab/pmap
 
 ## How it works
 
-An OTBM is a tree: to know anything of a tile, a program walks the nodes before it. A `.pmap` is a set of columns: one array with the x of every tile, one with the sid of every item, and so on. Reading one is filling arrays, and a server goes through them without an object per tile.
-
-```
-header      OTB lineage, size of the map, table of sections, CRC-32
-INFO        main language, description
-CHNK        which squares of 32 x 32 tiles there are, and how much is in each
-TILE ...    tiles and the items on them, in blocks of up to 4,096 squares
-TOWN        towns
-CONT        items inside other items
-HOUS SPWN NPCS                                       houses, spawns, NPCs
-DEPO TEXT DESC TELE ACTN UNIQ CHRG DOOR MOBI         what some items have, a list each
-LANG ...    translations, a section per language
-```
-
-| Choice | Why |
-|---|---|
-| Every item has a number, the contained ones after those on tiles | Whatever an item has points to one number, wherever it lies, and who draws the floor never meets what is in a chest |
-| What few items have is a list apart | The millions of items with nothing but a sid pay nothing for it, and a map without any has no section |
-| Each section is compressed on its own, and the tiles in blocks | About as small as one stream for the file, and a region could be read without the rest |
-| One order for everything | The same map gives the same file, so two can be compared |
-| A section it does not know is an error | A tool that skipped it would erase it when writing the map back |
-| Nothing derived, nothing of a running game | Two copies of a fact cannot disagree, and a map is not a saved game |
-
-The numbers behind these and what was rejected are in [ADR 0005](../../docs/adr/0005-pmap-format.md), and every byte is in [BINARY-FORMATS.md](../../docs/BINARY-FORMATS.md#pmap---our-map-format).
+A map is a set of columns: one array with the x of every tile, one with the sid of every item, and so on. Every item has a number, and what only some have (a text, an action id) is in a list apart that points to it.
 
 | You want to | Use |
 |---|---|
@@ -52,6 +29,8 @@ The numbers behind these and what was rejected are in [ADR 0005](../../docs/adr/
 | Look one item up | `marksOf`, `contentsOf`, `tileOf` |
 | Make or change a map from code | `createPmapBuilder`, `writePmap` |
 | Translate it | `pmap texts export`, `pmap texts import`, `textIn`, `nameIn` |
+
+The layout, byte by byte, is in [BINARY-FORMATS.md](../../docs/BINARY-FORMATS.md#pmap---our-map-format), and the reasons for it in [ADR 0005](../../docs/adr/0005-pmap-format.md).
 
 ## From an OTBM
 
@@ -249,4 +228,4 @@ const map = builder.build({
 const bytes = await writePmap(map, { deflate: (data) => deflateSync(data) })
 ```
 
-The same map gives the same bytes before compression, whatever order its tiles came in. The layout is in [BINARY-FORMATS.md](../../docs/BINARY-FORMATS.md#pmap---our-map-format), and timings in [results/perf.md](results/perf.md).
+The same map gives the same bytes before compression, whatever order its tiles came in. Timings are in [results/perf.md](results/perf.md).
