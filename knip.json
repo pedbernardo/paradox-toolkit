@@ -11,6 +11,9 @@
     },
     "packages/pmap": {
       "entry": ["bench/*.ts"]
+    },
+    "packages/spr": {
+      "entry": ["bench/*.ts"]
     }
   }
 }

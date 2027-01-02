@@ -33,7 +33,7 @@
     "test:run": "vitest run",
     "test:cov": "vitest run --coverage",
     "test:local": "vitest run --config vitest.local.config.ts",
-    "bench": "node --import tsx/esm src/spr.bench.ts"
+    "bench": "node --import tsx/esm bench/spr.bench.ts"
   },
   "dependencies": {
     "@paradoxlab/utils": "workspace:*"

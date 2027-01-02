@@ -1,7 +1,7 @@
 /* oxlint-disable no-console */
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { Spr } from './spr.js'
+import { Spr } from '../src/spr.js'
 
 const FIXTURES_DIR = join(import.meta.dirname, '../fixtures')
 
