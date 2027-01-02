@@ -1,10 +1,11 @@
 export { AppearanceFlag, FloorChange, ItemFlag, StackOrder } from './backpack-flags.js'
 export { CONTENT_SCHEMA, buildContent } from './backpack-content.js'
 export { SPRITE_SHEET_SCHEMA, buildSpriteSheet, extractSprites } from './backpack-sprites.js'
-export { deflateWeb, encodePng } from './backpack-png.js'
+export { encodePng } from './backpack-png.js'
+export { deflateWeb } from '@paradoxlab/utils'
 export { viewContent, viewFrames } from './backpack-views.js'
 export { buildPack } from './backpack-pack.js'
-export { PACK_SCHEMA, checkCompatibility, loadPack, urlReader } from './backpack-load.js'
+export { PACK_SCHEMA, checkCompatibility, loadPack, urlReader } from './backpack-loader.js'
 export {
   deflateNode,
   fsReader,

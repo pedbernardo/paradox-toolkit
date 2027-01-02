@@ -1,6 +1,9 @@
 import type { DatFile } from '@paradoxlab/dat'
 import type { OtbFile } from '@paradoxlab/otb'
 import type { SprFile } from '@paradoxlab/spr'
+import type { Deflate } from '@paradoxlab/utils'
+
+export type { Deflate }
 
 /** OTB lineage of the items: the OTB version the sids belong to. */
 export type OtbLineage = {
@@ -140,9 +143,6 @@ export type AtlasLayout = {
   readonly pages: readonly { readonly width: number; readonly height: number }[]
   renderPage(index: number): RgbaPage
 }
-
-/** Compresses bytes with zlib's deflate; `node:zlib` in Node, `CompressionStream('deflate')` in browsers. */
-export type Deflate = (data: Uint8Array) => Uint8Array | Promise<Uint8Array>
 
 export type SpriteSheetMeta = {
   readonly schema: string

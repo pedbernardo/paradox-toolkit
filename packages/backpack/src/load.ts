@@ -1,5 +1,5 @@
 export { AppearanceFlag, FloorChange, ItemFlag, StackOrder } from './backpack-flags.js'
-export { PACK_SCHEMA, checkCompatibility, loadPack, urlReader } from './backpack-load.js'
+export { PACK_SCHEMA, checkCompatibility, loadPack, urlReader } from './backpack-loader.js'
 export type {
   AppearanceLayout,
   AssetPack,

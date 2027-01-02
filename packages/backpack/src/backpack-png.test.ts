@@ -1,8 +1,9 @@
 import { deflateSync } from 'node:zlib'
+import { deflateWeb } from '@paradoxlab/utils'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { readPng } from '../tests/support/png-reader.js'
-import { deflateWeb, encodePng } from './backpack-png.js'
+import { encodePng } from './backpack-png.js'
 
 const deflate = (data: Uint8Array) => deflateSync(data)
 

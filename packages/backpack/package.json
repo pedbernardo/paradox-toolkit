@@ -55,6 +55,7 @@
     "@paradoxlab/dat": "workspace:*",
     "@paradoxlab/otb": "workspace:*",
     "@paradoxlab/spr": "workspace:*",
+    "@paradoxlab/utils": "workspace:*",
     "commander": "catalog:"
   },
   "devDependencies": {

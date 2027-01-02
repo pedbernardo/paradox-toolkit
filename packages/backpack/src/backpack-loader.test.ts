@@ -4,7 +4,7 @@ import { deflateSync } from 'node:zlib'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { syntheticDat, syntheticOtb, syntheticSpr } from '../tests/support/synthetic-client.js'
 import { ItemFlag } from './backpack-flags.js'
-import { checkCompatibility, loadPack, urlReader } from './backpack-load.js'
+import { checkCompatibility, loadPack, urlReader } from './backpack-loader.js'
 import { buildPack } from './backpack-pack.js'
 import type { AssetPack, AssetPackFiles, PackManifest, PackReader } from './types.js'
 

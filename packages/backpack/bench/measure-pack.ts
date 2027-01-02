@@ -9,7 +9,7 @@ import { Dat } from '@paradoxlab/dat'
 import { fixtures, readFixture } from '@paradoxlab/fixtures'
 import { Otb } from '@paradoxlab/otb'
 import { Spr } from '@paradoxlab/spr'
-import { loadPack } from '../src/backpack-load.js'
+import { loadPack } from '../src/backpack-loader.js'
 import { deflateNode, writePack } from '../src/backpack-node.js'
 import { buildPack } from '../src/backpack-pack.js'
 

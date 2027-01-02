@@ -1,7 +1,7 @@
 import { packAtlas } from './backpack-atlas.js'
 import { composeAppearances } from './backpack-compose.js'
 import { buildContent } from './backpack-content.js'
-import { PACK_SCHEMA } from './backpack-load.js'
+import { PACK_SCHEMA } from './backpack-loader.js'
 import { encodePng } from './backpack-png.js'
 import type {
   AssetPackFiles,

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { inflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { syntheticDat, syntheticOtb, syntheticSpr } from '../tests/support/synthetic-client.js'
-import { loadPack } from './backpack-load.js'
+import { loadPack } from './backpack-loader.js'
 import {
   deflateNode,
   fsReader,

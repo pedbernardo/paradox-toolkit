@@ -183,6 +183,9 @@ importers:
       '@paradoxlab/spr':
         specifier: workspace:*
         version: link:../spr
+      '@paradoxlab/utils':
+        specifier: workspace:*
+        version: link:../utils
       commander:
         specifier: 'catalog:'
         version: 15.0.0
