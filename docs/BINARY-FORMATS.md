@@ -505,7 +505,15 @@ A file is a header, a table of sections, a checksum, and the sections one after 
 | 24 | 12 each | | Per section: tag (4 ASCII), stored size (u32), uncompressed size (u32) |
 | after | 4 | u32 | CRC-32 of every byte before it |
 
-A reader skips a tag it does not know, so new content is a new section and not a new version. The version changes only when an existing section does.
+A reader takes one version, and refuses a tag it does not know: a tool that skipped it would erase it when writing the map back. Until the package reaches 1.0.0 the version stays 1, and a change of the format means importing the maps again.
+
+`INFO`, `CHNK` and `TOWN` come exactly once, and `TILE` as many times as the map has blocks. Every other section comes only in a map with something to say in it, once, except `LANG`, which comes once per language. A string is a u16 length in bytes and UTF-8.
+
+**Item numbers.** Items on tiles are numbered from 0 in the order of the `TILE` blocks. The ones inside other items go on from there, in the order of `CONT`. Every section that says something of an item has its number.
+
+### `INFO`: what the map says of itself
+
+The main language (string, a tag such as `en` or `pt-BR`), in which all the texts of the other sections are, and the description of the map (string, which may be empty).
 
 ### `CHNK`: the chunks (exactly one)
 
@@ -525,33 +533,63 @@ The chunks of `CHNK` in order, as many per block as it says; the last block take
 
 Flags are the ones of the OTBM: protection zone (1), no PvP (4), no logout (8), PvP zone (16), refresh (32).
 
+### `CONT`: items inside other items
+
+`count` (u32), then three columns: what each is in (u32 item number), sid (u16) and amount (u8). By container, never falling, and in the order the container holds them. A container always has a lower number than what it holds, and items nest 32 deep at most, the one on the tile included.
+
 ### `TOWN`: the towns (exactly one)
 
-`count` (u32), then per town: id (u32), temple x and y (u16 each) and floor (u8), and the name (u16 length in bytes, UTF-8).
+`count` (u32), then per town: id (u32), temple x and y (u16 each) and floor (u8), and the name (string).
 
-### `SPWN`: where monsters are born (at most one, and none in a map without them)
+### `HOUS`: the houses
+
+`count` (u32), then per house, by id:
+
+| Field | Type | Description |
+|---|---|---|
+| Id | u32 | From 1 |
+| Name | string | May be empty |
+| Rent | u32 | 0 for none |
+| Has | u8 | 1: an entry, 2: a town, 4: it is a guildhall |
+| Entry | u16, u16, u8 | x, y and floor; only when it has one |
+| Town | u32 | Its id; only when it has one |
+| Tiles | u32 count, then a u32 each | By their place among all the tiles of the map, rising; a tile is of one house at most |
+
+### `SPWN`: where monsters are born
 
 | Field | Size | Description |
 |---|---|---|
-| Kinds | u16 count, then per kind its id (u16 length in bytes, UTF-8) | Each monster once |
+| Kinds | u16 count, then per kind its id (string) | Each monster once |
 | Spawns | u32 count, then 7 bytes each: kind (u16, from 0), x and y (u16 each), floor (u8) | By floor, y, then x; no two on a tile |
 | Times | u32 count, then 12 bytes each: spawn (u32, from 0, rising), from and to in seconds (u32 each) | Only spawns with a time of their own |
 
 A tile need not exist for a spawn to be read: what runs the map says whether a monster fits there.
 
-### `DEPO`: the items that open a depot (at most one, and none in a map without them)
+### `NPCS`: where NPCs stand
 
-`count` (u32), then per depot: the item (u32), by its place among all the items of the map, and the id of its town (u32). In rising order of item, each once. The place counts the items of every `TILE` block, from 0.
+`count` (u32), then per NPC: its id (string), x and y (u16 each), floor (u8), and the way it faces (u8): 0 when the map does not say, 1 north, 2 east, 3 south, 4 west. By floor, y, then x; no two on a tile.
 
-Whether the item is a depot, and the town one of `TOWN`, is for what runs the map to check.
+### What items have: a section each
 
-### `TEXT`: what is written on items (at most one, and none in a map without any)
+Each is a `count` (u32), then per entry the item number (u32) and what follows. In rising order of item, each once.
 
-`count` (u32), then per text: the item (u32), by its place among all the items of the map as in `DEPO`, the text, and who wrote it, each a u16 length in bytes and UTF-8. In rising order of item, each once. A text has at least a letter; nobody wrote it when the author is empty.
+| Tag | What | Entry |
+|---|---|---|
+| `DEPO` | The town whose depot it opens | u32 id |
+| `TEXT` | What is written on it | the text (string, at least a letter) and who wrote it (string, empty for nobody) |
+| `DESC` | What it says of itself when looked at | string, at least a letter |
+| `TELE` | Where it takes whoever steps on it | x and y (u16 each), floor (u8) |
+| `ACTN` | Action id | u16, from 1 |
+| `UNIQ` | Unique id | u16, from 1; more than one item may have the same |
+| `CHRG` | Charges | u16 |
+| `DOOR` | Number of a door | u8, from 1 |
+| `MOBI` | How far a player can take it, when it is not as its sid says | u8: 0 fixed, 1 movable, 2 takeable |
 
-### `TELE`: where teleports take to (at most one, and none in a map without any)
+Whether an item is what these make of it (a depot, a door), and the town or tile they name is there, is for what runs the map to check.
 
-`count` (u32), then per teleport: the item (u32), by its place among all the items of the map as in `DEPO`, and the destination: x (u16), y (u16) and z (u8, at most 15). In rising order of item, each once. Whether there is a tile at the destination is for what runs the map to check.
+### `LANG`: what the map says in another language
+
+The language (string, a tag), then four lists: of the entries of `TEXT`, of `DESC`, of `TOWN` and of `HOUS`. Each is a `count` (u32), then per translation the place of the entry in its section (u32, from 0, rising) and the translation (string, at least a letter). Sections go by language tag, and none is of the main language. What is not there is said in the main one.
 
 ---
 

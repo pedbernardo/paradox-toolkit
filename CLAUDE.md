@@ -61,7 +61,7 @@ Git hooks (Lefthook): pre-commit runs `lint-staged` (oxfmt + oxlint --fix on sta
 @paradoxlab/appearance → (none)
 ```
 
-`@paradoxlab/backpack` builds Asset Packs, item content and sprite atlases (CLI + API) and loads packs in browsers (`/load`). `@paradoxlab/appearance` holds the pure visual rules of thing types (sprite index, patterns, elevation). `@paradoxlab/pmap` owns our map format: its root entry reaches no OTServer parser (a test holds it), and `/convert` turns an OTBM into a `.pmap`. The other five are pure parsers/writers.
+`@paradoxlab/backpack` builds Asset Packs, item content and sprite atlases (CLI + API) and loads packs in browsers (`/load`). `@paradoxlab/appearance` holds the pure visual rules of thing types (sprite index, patterns, elevation). `@paradoxlab/pmap` owns our map format: its root entry reaches no OTServer parser (a test holds it), and `/convert` goes from an OTBM to a `.pmap` and back. The other five are pure parsers/writers.
 
 ### Package anatomy
 

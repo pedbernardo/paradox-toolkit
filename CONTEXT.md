@@ -68,7 +68,7 @@ _Avoid_: layout writer
 ### Our map format
 
 **`.pmap`**:
-A map in the format of the Paradox projects: tiles and items as columns, by **sid**, within one **OTB lineage**. Converted from an OTBM, never back to one.
+A map in the format of the Paradox projects, by **sid**, within one **OTB lineage**; the original that is edited, while an OTBM is what it is imported from and exported to.
 _Avoid_: map export, compiled map
 
 **Map chunk**:
@@ -79,8 +79,44 @@ _Avoid_: area (that is the 256 by 256 tile area of an OTBM), sector
 The one number that changes how an item looks and what it is worth on a tile: the count of a stackable or the color of a fluid. 0 when the item has none.
 _Avoid_: count (only for stackables), subtype
 
+**Contained item**:
+An item that lies inside another one of the map, at any depth. It carries whatever an item on a tile can carry, and is never counted among the items of the tile.
+_Avoid_: child item, container content (that is all of them together)
+
+**Mobility**:
+How far a player can take one item of a map from its place: fixed, movable (dragged, never picked up) or takeable. An item that says none has the one of its **sid**, and a container says nothing for its **contained items**.
+_Avoid_: unmoveable flag, pickupable
+
+**Special description**:
+What one item of a map says of itself when looked at, apart from the description every item of its **sid** shares, which is no part of a map.
+_Avoid_: description (unqualified)
+
+**Spawn**:
+One monster and the one tile where it is born, and born again after it dies. It has no radius and belongs to no group.
+_Avoid_: spawn area (the center and radius of an OTServer spawn file)
+
+**Placed NPC**:
+An NPC and the tile where it stands from the start. What it says and sells is no part of a map.
+_Avoid_: NPC spawn
+
+**House**:
+A set of tiles of a map, on any floors, that one player can come to own, with a number that never changes, and its name, entry, town and rent. Who owns it is no part of a map.
+_Avoid_: house tile (when the whole is meant), property
+
+**Main language**:
+The one language in which every text of a `.pmap` exists, and the one shown where a **translation** is missing.
+_Avoid_: default locale, fallback
+
+**Translation**:
+A text of a map, or the name of one of its towns or houses, in another language than the **main language**; any of them may be missing. Who wrote a text has none.
+_Avoid_: localization, language key
+
+**Runtime state**:
+What an item only has because a game is running: how long until it decays, who sleeps in the bed, when it was written. An OTBM can carry it; a `.pmap` never does.
+_Avoid_: dynamic attributes
+
 **Omission**:
-Something of an OTBM that a `.pmap` does not hold, told by the converter with its kind and how many there were.
+Something one map format holds and the other does not, in either direction, told by the conversion with its kind and how many there were.
 _Avoid_: warning, loss
 
 ### Assets
