@@ -52,6 +52,24 @@ describe('createPmapBuilder', () => {
     expect([chunks.tileStart.length, tiles.itemStart.length]).toEqual([1, 1])
   })
 
+  it('builds the same map whatever order the things of its tiles came in', () => {
+    const builder = createPmapBuilder()
+    builder.tile(5, 5, 7)
+    builder.tile(1, 1, 7)
+    // In an item of a tile that came before others, one without items among them.
+    const chest = builder.item(1740)
+    builder.tile(2, 1, 7)
+    builder.tile(3, 1, 7)
+    builder.item(100, 0, { actionId: 7 })
+    builder.contained(chest, 2148, 3, { actionId: 8 })
+    const map = builder.build(PROPERTIES)
+    expect([...map.contained.within]).toEqual([0])
+    expect(map.actionIds).toEqual([
+      { item: 1, value: 7 },
+      { item: 2, value: 8 }
+    ])
+  })
+
   it('refuses a tile given twice, positions off the map and values that do not fit', () => {
     const builder = createPmapBuilder()
     expect(() => builder.item(100)).toThrow('needs a tile')

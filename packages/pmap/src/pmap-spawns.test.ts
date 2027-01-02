@@ -81,7 +81,7 @@ describe('spawns of a .pmap', () => {
       fc.asyncProperty(spawnsArbitrary, async (spawns) => {
         const map = mapWith(...spawns)
         const bytes = await write(map)
-        expect(await read(bytes)).toEqual({ map, skippedSections: [] })
+        expect(await read(bytes)).toEqual(map)
         expect(await write(mapWith(...[...spawns].reverse()))).toEqual(bytes)
       })
     )
@@ -92,10 +92,10 @@ describe('spawns of a .pmap', () => {
     expect(mapWith(DRAGON, RAT, above).spawns).toEqual([above, RAT, DRAGON])
   })
 
-  it('take no byte in a map without any, which any version reads', async () => {
+  it('take no byte in a map without any', async () => {
     const plain = await write(mapWith())
     expect(new TextDecoder('latin1').decode(plain)).not.toContain('SPWN')
-    expect((await read(plain)).map.spawns).toEqual([])
+    expect((await read(plain)).spawns).toEqual([])
     expect(new TextDecoder('latin1').decode(await write(mapWith(RAT)))).toContain('SPWN')
   })
 

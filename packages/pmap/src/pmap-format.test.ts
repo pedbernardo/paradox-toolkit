@@ -2,10 +2,12 @@ import { deflateSync, inflateSync } from 'node:zlib'
 import { ParseError, createBinaryWriter, utf8 } from '@paradoxlab/utils'
 import fc from 'fast-check'
 import { describe, expect, it, vi } from 'vitest'
-import { mapOf, tilesArbitrary, townsArbitrary } from '../tests/support/maps.js'
+import { withSection } from '../tests/support/files.js'
+import { PROPERTIES, mapOf, tilesArbitrary, townsArbitrary } from '../tests/support/maps.js'
+import { createPmapBuilder } from './pmap-builder.js'
 import { crc32 } from './pmap-checksum.js'
 import { deflateWeb, inflateWeb } from './pmap-compression.js'
-import { PmapTileFlag } from './pmap-config.js'
+import { PmapTileFlag, Section } from './pmap-config.js'
 import { readPmap } from './pmap-reader.js'
 import { writePmap } from './pmap-writer.js'
 import type { Inflate, PmapMap } from './types.js'
@@ -33,6 +35,33 @@ const SAMPLE = mapOf(
   ],
   [{ id: 1, name: 'São Thaís', x: 100, y: 100, z: 7 }]
 )
+
+/** A map with something in every section there is. */
+function wholeMap(): PmapMap {
+  const builder = createPmapBuilder()
+  builder.tile(100, 100, 7, 0, 3)
+  const chest = builder.item(1740, 0, { mobility: 'fixed', actionId: 1000, uniqueId: 2000 })
+  const bag = builder.contained(chest, 1987, 0, { description: { text: 'Worn.' } })
+  builder.contained(bag, 1950, 0, { text: { text: 'Day one.', translations: { es: 'Día uno.' } } })
+  builder.tile(140, 100, 6)
+  builder.item(2589, 0, { depot: 1, charges: 0 })
+  builder.item(1387, 0, { teleport: { x: 1, y: 2, z: 3 }, door: 4 })
+  builder.town({ id: 1, name: 'Port', translations: { es: 'Puerto' }, x: 100, y: 100, z: 7 })
+  builder.house({
+    id: 3,
+    name: 'Inn',
+    entry: { x: 1, y: 1, z: 7 },
+    town: 1,
+    rent: 5,
+    guildhall: true
+  })
+  builder.spawn({ monster: 'rat', x: 140, y: 100, z: 6, respawnSeconds: { from: 1, to: 2 } })
+  builder.npc({ npc: 'alice', x: 100, y: 100, z: 7, direction: 'west' })
+  return builder.build({ ...PROPERTIES, description: 'A test.' })
+}
+const WHOLE = wholeMap()
+/** The tiles take two blocks. */
+const SECTIONS_OF_WHOLE = Object.keys(Section).length + 1
 
 type Part = { tag: string; bytes: Uint8Array; size?: number }
 
@@ -68,6 +97,7 @@ function pack(...fields: [value: number, size: 1 | 2 | 4][]): Uint8Array {
   return out.finish()
 }
 
+const INFO = { tag: 'INFO', bytes: pack([2, 2], [0x6e65, 2], [0, 2]) }
 const NO_TOWNS = { tag: 'TOWN', bytes: pack([0, 4]) }
 const chunkEntry = (x: number, tiles: number, items: number): [number, 1 | 2 | 4][] => [
   [x, 2],
@@ -96,7 +126,7 @@ describe('.pmap', () => {
         async (plain, towns, chunksPerBlock) => {
           const map = mapOf(plain, towns)
           const bytes = await writePmap(map, { deflate, chunksPerBlock })
-          expect(await read(bytes)).toEqual({ map, skippedSections: [] })
+          expect(await read(bytes)).toEqual(map)
         }
       )
     )
@@ -113,13 +143,13 @@ describe('.pmap', () => {
 
   it('compresses and reads with what every browser has', async () => {
     const bytes = await writePmap(SAMPLE, { deflate: deflateWeb })
-    expect((await readPmap(bytes, { inflate: inflateWeb })).map).toEqual(SAMPLE)
-    expect((await read(bytes)).map).toEqual(SAMPLE)
+    expect(await readPmap(bytes, { inflate: inflateWeb })).toEqual(SAMPLE)
+    expect(await read(bytes)).toEqual(SAMPLE)
     await expect(inflateWeb(deflate(new Uint8Array(1000)), 999)).rejects.toThrow('999 bytes')
   })
 
   it('refuses the file cut anywhere, with a byte more, or with a byte changed', async () => {
-    const bytes = await writePmap(SAMPLE, { deflate, chunksPerBlock: 2 })
+    const bytes = await writePmap(WHOLE, { deflate, chunksPerBlock: 2 })
     for (let length = 0; length < bytes.length; length++)
       await expect(read(bytes.subarray(0, length)), `cut at ${length}`).rejects.toThrow('pmap')
     await expect(read(Uint8Array.from([...bytes, 0]))).rejects.toThrow('were announced')
@@ -130,19 +160,18 @@ describe('.pmap', () => {
       const result = await read(changed).catch((error: Error) => error)
       if (result instanceof ParseError) continue
       // Deflate pads its last byte with bits that mean nothing: the map is still the same one.
-      expect(result, `byte ${at}`).toEqual({ map: SAMPLE, skippedSections: [] })
+      expect(result, `byte ${at}`).toEqual(WHOLE)
       unnoticed.push(at)
     }
-    expect(unnoticed.length).toBeLessThanOrEqual(4) // at most one per section
+    expect(unnoticed.length).toBeLessThanOrEqual(SECTIONS_OF_WHOLE) // at most one each
   })
 
-  it('skips a section it does not know, and names it', async () => {
-    const chunk = directory(chunkEntry(3, 1, 0))
-    const block = tiles(1, [0, 2], [0, 4], [0, 4])
-    const future = { tag: 'ATTR', bytes: pack([7, 4]) }
-    const { map, skippedSections } = await read(fileOf([future, chunk, block, NO_TOWNS]))
-    expect(skippedSections).toEqual(['ATTR'])
-    expect([map.tiles.count, map.tiles.x[0], map.tiles.z[0]]).toEqual([1, 96, 7])
+  it('refuses a section it does not know, and one of the others given twice', async () => {
+    const bytes = await writePmap(WHOLE, { deflate })
+    const future = withSection(bytes, 'ATTR', pack([7, 4]))
+    await expect(read(future)).rejects.toThrow('no section is called ATTR')
+    const twice = withSection(bytes, 'DOOR', pack([0, 4]))
+    await expect(read(twice)).rejects.toThrow('more than one DOOR section')
   })
 
   it('refuses before inflating what would take more than allowed', async () => {
@@ -157,14 +186,16 @@ describe('.pmap', () => {
   const goodTiles = tiles(3, [1, 2], [0, 2], [106, 2], [0, 4], [0, 4])
 
   it('accepts the hand-made file that the ones below break', async () => {
-    const { map } = await read(fileOf([oneChunk, goodTiles, NO_TOWNS]))
+    const map = await read(fileOf([INFO, oneChunk, goodTiles, NO_TOWNS]))
+    expect([map.language, map.description]).toEqual(['en', ''])
     expect([...map.tiles.itemStart]).toEqual([0, 1, 1])
     expect([...map.items.sid]).toEqual([106])
   })
 
   it.each<[string, readonly Part[]]>([
-    ['needs one CHNK', [goodTiles, NO_TOWNS]],
-    ['needs one TOWN', [oneChunk, goodTiles, NO_TOWNS, NO_TOWNS]],
+    ['needs a CHNK', [goodTiles, NO_TOWNS]],
+    ['needs a TOWN', [oneChunk, goodTiles]],
+    ['more than one TOWN', [oneChunk, goodTiles, NO_TOWNS, NO_TOWNS]],
     ['0 tile blocks for 1 chunks', [oneChunk, NO_TOWNS]],
     ['blocks without chunks', [{ tag: 'CHNK', bytes: pack([0, 4], [0, 4]) }, NO_TOWNS]],
     ['does not list the 9 chunks', [{ tag: 'CHNK', bytes: pack([9, 4], [1, 4]) }, NO_TOWNS]],
@@ -193,7 +224,14 @@ describe('.pmap', () => {
       ]
     ]
   ])('refuses a file that %s', async (message, parts) => {
-    await expect(read(fileOf(parts))).rejects.toThrow(message)
+    await expect(read(fileOf([INFO, ...parts]))).rejects.toThrow(message)
+  })
+
+  it('refuses a file that does not say its language', async () => {
+    const parts = [oneChunk, goodTiles, NO_TOWNS]
+    await expect(read(fileOf(parts))).rejects.toThrow('needs a INFO')
+    const english = { tag: 'INFO', bytes: pack([2, 2], [0x4e45, 2], [0, 2]) }
+    await expect(read(fileOf([english, ...parts]))).rejects.toThrow('"EN" is no language tag')
   })
 
   it('refuses another kind of file and another version', async () => {
@@ -223,7 +261,7 @@ describe('writePmap', () => {
     await expect(broken(() => ({ width: 0x1_0000 }))).rejects.toThrow('width')
     await expect(broken(() => ({ lineage: { otbMajor: -1, otbMinor: 0 } }))).rejects.toThrow('otb')
     const town = { id: 5, name: 'x'.repeat(0x1_0000), x: 0, y: 0, z: 0 }
-    await expect(broken(() => ({ towns: [town] }))).rejects.toThrow('name length of town 5')
+    await expect(broken(() => ({ towns: [town] }))).rejects.toThrow('name of town 5')
     await expect(writePmap(SAMPLE, { deflate, chunksPerBlock: 0 })).rejects.toThrow('positive')
   })
 })

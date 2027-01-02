@@ -1,11 +1,12 @@
 /* oxlint-disable no-console */
-// Converting, writing and reading real maps, best of 3 in this process.
+// Importing, writing, reading and exporting real maps, best of 3 in this process.
 // Usage: pnpm --filter @paradoxlab/pmap bench [fixture id ...]
 import { deflateSync, inflateSync } from 'node:zlib'
 import { fixtures, readFixture } from '@paradoxlab/fixtures'
 import { Otb, inlineCountOf } from '@paradoxlab/otb'
-import { convertOtbm } from '../src/pmap-convert.js'
+import { fromOtbm } from '../src/pmap-from-otbm.js'
 import { readPmap } from '../src/pmap-reader.js'
+import { toOtbm } from '../src/pmap-to-otbm.js'
 import { writePmap } from '../src/pmap-writer.js'
 
 const asked = process.argv.slice(2)
@@ -39,24 +40,25 @@ for (const id of ids) {
     fixture.otbm === 1 && fixture.itemsFile !== undefined
       ? { hasInlineCount: inlineCountOf(Otb().load(readFixture(fixture.itemsFile))) }
       : {}
-  const converted = await best(() => convertOtbm(otbm, options).map)
+  const imported = await best(() => fromOtbm(otbm, { ...options, language: 'en' }).map)
   const written = await best(() =>
-    writePmap(converted.value, { deflate: (data) => deflateSync(data) })
+    writePmap(imported.value, { deflate: (data) => deflateSync(data) })
   )
   const read = await best(() =>
     readPmap(written.value, {
       inflate: (data, size) => inflateSync(data, { maxOutputLength: size })
     })
   )
-  const { tiles, items } = read.value.map
+  const exported = await best(() => toOtbm(read.value))
+  const { tiles, items } = read.value
   rows.push(
-    `| ${id} | ${tiles.count.toLocaleString('en-US')} | ${items.count.toLocaleString('en-US')} | ${mb(otbm.length)} | ${mb(written.value.length)} | ${converted.ms} | ${written.ms} | ${read.ms} |`
+    `| ${id} | ${tiles.count.toLocaleString('en-US')} | ${items.count.toLocaleString('en-US')} | ${mb(otbm.length)} | ${mb(written.value.length)} | ${imported.ms} | ${written.ms} | ${read.ms} | ${exported.ms} |`
   )
 }
 console.log(
   [
-    '| Map | Tiles | Items | OTBM | .pmap | Convert | Write | Read |',
-    '|---|---|---|---|---|---|---|---|',
+    '| Map | Tiles | Items | OTBM | .pmap | Import | Write | Read | Export |',
+    '|---|---|---|---|---|---|---|---|---|',
     ...rows
   ].join('\n')
 )

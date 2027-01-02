@@ -1,16 +1,8 @@
 import type { BinaryReader } from '@paradoxlab/utils'
 import { ParseError, createBinaryWriter, utf8 } from '@paradoxlab/utils'
-import { checkInteger } from './pmap-check.js'
-import { FLOOR_MAX, POSITION_MAX } from './pmap-config.js'
+import { checkInteger, checkPosition, checkRead, checkString, placeOf } from './pmap-check.js'
+import { U16_MAX, U32_MAX } from './pmap-config.js'
 import type { PmapMap, PmapSpawn } from './types.js'
-
-const KINDS_MAX = 0xffff
-const NAME_BYTES_MAX = 0xffff
-const SECONDS_MAX = 0xffff_ffff
-
-/** A number that grows with floor, row and column, in that order. */
-const placeOf = ({ x, y, z }: PmapSpawn): number =>
-  (z * (POSITION_MAX + 1) + y) * (POSITION_MAX + 1) + x
 
 /** The same map with these spawns in place of its own. */
 export function withSpawns(map: PmapMap, spawns: readonly PmapSpawn[]): PmapMap {
@@ -29,10 +21,8 @@ export function checkSpawns(spawns: readonly PmapSpawn[]): void {
   let last = -1
   for (const spawn of spawns) {
     const { monster, x, y, z, respawnSeconds } = spawn
-    checkInteger(x, POSITION_MAX, 'x of a spawn')
-    checkInteger(y, POSITION_MAX, 'y of a spawn')
-    checkInteger(z, FLOOR_MAX, 'z of a spawn')
-    checkInteger(utf8.encode(monster).length, NAME_BYTES_MAX, 'name length of a monster')
+    checkPosition(spawn, 'a spawn')
+    checkString(monster, 'id of a monster')
     if (monster === '') throw new RangeError(`Spawn ${x},${y},${z} has no monster`)
     if (respawnSeconds !== undefined) checkRespawn(respawnSeconds)
     const place = placeOf(spawn)
@@ -42,8 +32,8 @@ export function checkSpawns(spawns: readonly PmapSpawn[]): void {
 }
 
 function checkRespawn({ from, to }: { readonly from: number; readonly to: number }): void {
-  checkInteger(from, SECONDS_MAX, 'respawnSeconds.from')
-  checkInteger(to, SECONDS_MAX, 'respawnSeconds.to')
+  checkInteger(from, U32_MAX, 'respawnSeconds.from')
+  checkInteger(to, U32_MAX, 'respawnSeconds.to')
   if (from < 1 || from > to)
     throw new RangeError(`respawnSeconds from ${from} to ${to} is no range`)
 }
@@ -51,7 +41,7 @@ function checkRespawn({ from, to }: { readonly from: number; readonly to: number
 /** The names of the monsters once each, then the spawns, then those with a time of their own. */
 export function encodeSpawns(spawns: readonly PmapSpawn[]): Uint8Array {
   const kinds = [...new Set(spawns.map(({ monster }) => monster))].sort()
-  checkInteger(kinds.length, KINDS_MAX, 'kinds of monster')
+  checkInteger(kinds.length, U16_MAX, 'kinds of monster')
   const numberOf = new Map(kinds.map((kind, number) => [kind, number]))
   const out = createBinaryWriter({ text: utf8 })
   out.u16(kinds.length)
@@ -94,10 +84,6 @@ export function readSpawns(reader: BinaryReader): PmapSpawn[] {
     spawns[at] = { ...spawn, respawnSeconds: { from: reader.u32(), to: reader.u32() } }
     last = at
   }
-  try {
-    checkSpawns(spawns)
-  } catch (error) {
-    throw new ParseError(`Invalid .pmap: ${error instanceof Error ? error.message : String(error)}`)
-  }
+  checkRead(() => checkSpawns(spawns))
   return spawns
 }

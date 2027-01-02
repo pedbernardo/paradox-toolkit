@@ -10,7 +10,12 @@ export type PlainTile = {
   items: [sid: number, amount: number][]
 }
 
-export const PROPERTIES = { lineage: { otbMajor: 1, otbMinor: 3 }, width: 2048, height: 1024 }
+export const PROPERTIES = {
+  lineage: { otbMajor: 1, otbMinor: 3 },
+  width: 2048,
+  height: 1024,
+  language: 'en'
+}
 
 export function mapOf(tiles: readonly PlainTile[], towns: readonly PmapTown[] = []): PmapMap {
   const builder = createPmapBuilder()

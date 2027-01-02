@@ -1,27 +1,27 @@
 import { createBinaryWriter, utf8 } from '@paradoxlab/utils'
-import { checkInteger } from './pmap-check.js'
+import { checkInteger, checkPosition, checkString } from './pmap-check.js'
 import { crc32 } from './pmap-checksum.js'
 import {
   CHUNKS_PER_BLOCK,
   CHUNK_AREA,
   CHUNK_MASK,
   CHUNK_SHIFT,
-  FLOOR_MAX,
   MAGIC,
   PMAP_VERSION,
   POSITION_MAX,
   PRESENCE_BYTES,
-  Section
+  Section,
+  U32_MAX
 } from './pmap-config.js'
-import { checkDepots, encodeDepots } from './pmap-depots.js'
+import { checkContained, encodeContained } from './pmap-contained.js'
+import { checkHouses, encodeHouses } from './pmap-houses.js'
+import { checkLanguages, encodeLanguages } from './pmap-languages.js'
+import { MARKS, checkMarks, encodeMarks } from './pmap-marks.js'
+import { checkNpcs, encodeNpcs } from './pmap-npcs.js'
 import { checkSpawns, encodeSpawns } from './pmap-spawns.js'
-import { checkTeleports, encodeTeleports } from './pmap-teleports.js'
-import { checkTexts, encodeTexts } from './pmap-texts.js'
 import type { PmapMap, PmapWriteOptions } from './types.js'
 
 const ITEMS_PER_TILE_MAX = 0xffff
-const NAME_BYTES_MAX = 0xffff
-const U32_MAX = 0xffff_ffff
 
 type RawSection = { readonly tag: string; readonly bytes: Uint8Array }
 
@@ -35,22 +35,14 @@ export async function writePmap(map: PmapMap, options: PmapWriteOptions): Promis
     throw new RangeError(`chunksPerBlock must be a positive integer, got ${perBlock}`)
   checkProperties(map)
   checkOrder(map)
+  const itemCount = map.items.count + map.contained.count
+  checkContained(map.contained, map.items.count)
+  checkHouses(map.houses, map.tiles.count)
   checkSpawns(map.spawns)
-  checkDepots(map.depots, map.items.count)
-  checkTexts(map.texts, map.items.count)
-  checkTeleports(map.teleports, map.items.count)
-  const sections: RawSection[] = [{ tag: Section.Chunks, bytes: encodeChunks(map, perBlock) }]
-  for (let first = 0; first < map.chunks.count; first += perBlock) {
-    const end = Math.min(first + perBlock, map.chunks.count)
-    sections.push({ tag: Section.Tiles, bytes: encodeTiles(map, first, end) })
-  }
-  sections.push({ tag: Section.Towns, bytes: encodeTowns(map) })
-  // A map without any of the next ones is the same file as before there were any.
-  if (map.spawns.length > 0) sections.push({ tag: Section.Spawns, bytes: encodeSpawns(map.spawns) })
-  if (map.depots.length > 0) sections.push({ tag: Section.Depots, bytes: encodeDepots(map.depots) })
-  if (map.texts.length > 0) sections.push({ tag: Section.Texts, bytes: encodeTexts(map.texts) })
-  if (map.teleports.length > 0)
-    sections.push({ tag: Section.Teleports, bytes: encodeTeleports(map.teleports) })
+  checkNpcs(map.npcs)
+  for (const spec of MARKS) checkMarks(map, spec, itemCount)
+  checkLanguages(map)
+  const sections = sectionsOf(map, perBlock)
 
   const stored: Uint8Array[] = []
   for (const { bytes } of sections) stored.push(await options.deflate(bytes))
@@ -75,6 +67,36 @@ export async function writePmap(map: PmapMap, options: PmapWriteOptions): Promis
   out.bytes(table)
   out.u32(crc32(table))
   for (const bytes of stored) out.bytes(bytes)
+  return out.finish()
+}
+
+function sectionsOf(map: PmapMap, perBlock: number): RawSection[] {
+  const sections: RawSection[] = [
+    { tag: Section.Info, bytes: encodeInfo(map) },
+    { tag: Section.Chunks, bytes: encodeChunks(map, perBlock) }
+  ]
+  for (let first = 0; first < map.chunks.count; first += perBlock) {
+    const end = Math.min(first + perBlock, map.chunks.count)
+    sections.push({ tag: Section.Tiles, bytes: encodeTiles(map, first, end) })
+  }
+  sections.push({ tag: Section.Towns, bytes: encodeTowns(map) })
+  // A map without any of the next ones takes no byte for them.
+  const addAny = (tag: string, count: number, encode: () => Uint8Array): void => {
+    if (count > 0) sections.push({ tag, bytes: encode() })
+  }
+  addAny(Section.Contained, map.contained.count, () => encodeContained(map.contained))
+  addAny(Section.Houses, map.houses.length, () => encodeHouses(map.houses))
+  addAny(Section.Spawns, map.spawns.length, () => encodeSpawns(map.spawns))
+  addAny(Section.Npcs, map.npcs.length, () => encodeNpcs(map.npcs))
+  for (const spec of MARKS) addAny(spec.tag, map[spec.list].length, () => encodeMarks(map, spec))
+  for (const bytes of encodeLanguages(map)) sections.push({ tag: Section.Language, bytes })
+  return sections
+}
+
+function encodeInfo({ language, description }: PmapMap): Uint8Array {
+  const out = createBinaryWriter({ text: utf8 })
+  out.str(language)
+  out.str(description)
   return out.finish()
 }
 
@@ -150,17 +172,16 @@ const cellOf = (x: number, y: number): number =>
   ((y & CHUNK_MASK) << CHUNK_SHIFT) | (x & CHUNK_MASK)
 
 /** The columns hold only what fits them; these numbers are plain, and would be cut when written. */
-function checkProperties({ lineage, width, height, towns }: PmapMap): void {
+function checkProperties({ lineage, width, height, description, towns }: PmapMap): void {
   checkInteger(lineage.otbMajor, U32_MAX, 'otbMajor')
   checkInteger(lineage.otbMinor, U32_MAX, 'otbMinor')
   checkInteger(width, POSITION_MAX, 'width')
   checkInteger(height, POSITION_MAX, 'height')
-  for (const { id, name, x, y, z } of towns) {
-    checkInteger(id, U32_MAX, 'town id')
-    checkInteger(x, POSITION_MAX, `x of town ${id}`)
-    checkInteger(y, POSITION_MAX, `y of town ${id}`)
-    checkInteger(z, FLOOR_MAX, `z of town ${id}`)
-    checkInteger(utf8.encode(name).length, NAME_BYTES_MAX, `name length of town ${id}`)
+  checkString(description, 'description of the map')
+  for (const town of towns) {
+    checkInteger(town.id, U32_MAX, 'town id')
+    checkPosition(town, `town ${town.id}`)
+    checkString(town.name, `name of town ${town.id}`)
   }
 }
 

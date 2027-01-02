@@ -1,5 +1,6 @@
 import { BinaryReaderError, ParseError, createBinaryReader, utf8 } from '@paradoxlab/utils'
 import type { BinaryReader } from '@paradoxlab/utils'
+import { checkRead } from './pmap-check.js'
 import { crc32 } from './pmap-checksum.js'
 import {
   CHECKSUM_BYTES,
@@ -14,25 +15,28 @@ import {
   PMAP_CHUNK_SIZE,
   PMAP_VERSION,
   PRESENCE_BYTES,
+  REPEATABLE,
   SECTION_ENTRY_BYTES,
   Section
 } from './pmap-config.js'
-import { readDepots } from './pmap-depots.js'
+import { noneContained, readContained } from './pmap-contained.js'
+import { readHouses } from './pmap-houses.js'
+import { checkLanguages, readLanguage, withLanguages } from './pmap-languages.js'
+import type { ReadLanguage } from './pmap-languages.js'
+import { MARKS, emptyMarkLists, readMarks } from './pmap-marks.js'
+import { readNpcs } from './pmap-npcs.js'
 import { readSpawns } from './pmap-spawns.js'
-import { readTeleports } from './pmap-teleports.js'
-import { readTexts } from './pmap-texts.js'
 import type {
   PmapItems,
   PmapMap,
   PmapProperties,
   PmapReadOptions,
-  PmapReadResult,
   PmapTiles,
   PmapTown
 } from './types.js'
 
 const CHUNK_POSITION_MAX = (1 << (16 - CHUNK_SHIFT)) - 1
-const KNOWN = new Set<string>(Object.values(Section))
+const KNOWN: ReadonlySet<string> = new Set(Object.values(Section))
 
 type StoredSection = {
   readonly tag: string
@@ -50,17 +54,15 @@ type Directory = {
 
 /**
  * Reads a map whole. Everything is checked: a truncated, altered or oversized file is an error, and
- * nothing is allocated for a size that the file could not hold. Sections this version does not know
- * are skipped and named in the result.
+ * nothing is allocated for a size that the file could not hold. So is a section this version does
+ * not know: a map read without it would lose it when written back.
  */
-export async function readPmap(
-  bytes: Uint8Array,
-  options: PmapReadOptions
-): Promise<PmapReadResult> {
+export async function readPmap(bytes: Uint8Array, options: PmapReadOptions): Promise<PmapMap> {
   const { properties, sections } = readTable(bytes, options.maxBytes ?? MAX_BYTES)
   const open = async <T>(section: StoredSection, decode: (reader: BinaryReader) => T) =>
     decodeSection(section, await inflated(section, options), decode)
 
+  const info = await open(only(sections, Section.Info), readInfo)
   const directory = await open(only(sections, Section.Chunks), readChunks)
   const { chunks, itemStart, perBlock } = directory
   const blocks = sections.filter(({ tag }) => tag === Section.Tiles)
@@ -91,27 +93,44 @@ export async function readPmap(
     await open(block, (reader) => readTiles(reader, directory, first, end, tiles, items))
   }
   const towns = await open(only(sections, Section.Towns), readTowns)
-  const has = (wanted: string) => sections.some(({ tag }) => tag === wanted)
-  const spawns = has(Section.Spawns) ? await open(only(sections, Section.Spawns), readSpawns) : []
-  const depots = has(Section.Depots)
-    ? await open(only(sections, Section.Depots), (reader) => readDepots(reader, itemCount))
-    : []
-  const texts = has(Section.Texts)
-    ? await open(only(sections, Section.Texts), (reader) => readTexts(reader, itemCount))
-    : []
-  const teleports = has(Section.Teleports)
-    ? await open(only(sections, Section.Teleports), (reader) => readTeleports(reader, itemCount))
-    : []
-  return {
-    map: { ...properties, chunks, tiles, items, towns, spawns, depots, texts, teleports },
-    skippedSections: sections.filter(({ tag }) => !KNOWN.has(tag)).map(({ tag }) => tag)
+  const openAny = async <T>(tag: string, none: T, decode: (reader: BinaryReader) => T) => {
+    const section = sections.find((stored) => stored.tag === tag)
+    return section === undefined ? none : open(section, decode)
   }
+  const contained = await openAny(Section.Contained, noneContained(), (reader) =>
+    readContained(reader, itemCount)
+  )
+  const houses = await openAny(Section.Houses, [], (reader) => readHouses(reader, tileCount))
+  const marks = emptyMarkLists()
+  for (const spec of MARKS)
+    await openAny(spec.tag, undefined, (reader) =>
+      readMarks(reader, spec, marks, itemCount + contained.count)
+    )
+  const languages: ReadLanguage[] = []
+  for (const section of sections)
+    if (section.tag === Section.Language) languages.push(await open(section, readLanguage))
+
+  const { texts, descriptions } = marks
+  const map: PmapMap = {
+    ...properties,
+    ...info,
+    chunks,
+    tiles,
+    items,
+    contained,
+    spawns: await openAny(Section.Spawns, [], readSpawns),
+    npcs: await openAny(Section.Npcs, [], readNpcs),
+    ...marks,
+    ...withLanguages({ texts, descriptions, towns, houses }, languages)
+  }
+  checkRead(() => checkLanguages(map))
+  return map
 }
 
 function readTable(
   bytes: Uint8Array,
   maxBytes: number
-): { properties: PmapProperties; sections: StoredSection[] } {
+): { properties: Omit<PmapProperties, 'language' | 'description'>; sections: StoredSection[] } {
   const reader = createBinaryReader(bytes, { text: utf8 })
   if (bytes.length < HEADER_BYTES || reader.str(MAGIC.length) !== MAGIC)
     throw new ParseError('Not a .pmap file')
@@ -144,13 +163,23 @@ function readTable(
   })
   if (at !== bytes.length)
     throw new ParseError(`Invalid .pmap: ${bytes.length} bytes where ${at} were announced`)
+  checkTags(sections)
   return { properties, sections }
 }
 
+function checkTags(sections: readonly StoredSection[]): void {
+  const seen = new Set<string>()
+  for (const { tag } of sections) {
+    if (!KNOWN.has(tag)) throw new ParseError(`Invalid .pmap: no section is called ${tag}`)
+    if (seen.has(tag) && !REPEATABLE.has(tag))
+      throw new ParseError(`Invalid .pmap: it has more than one ${tag} section`)
+    seen.add(tag)
+  }
+}
+
 function only(sections: readonly StoredSection[], tag: string): StoredSection {
-  const [found, repeated] = sections.filter((section) => section.tag === tag)
-  if (found === undefined || repeated !== undefined)
-    throw new ParseError(`Invalid .pmap: it needs one ${tag} section`)
+  const found = sections.find((section) => section.tag === tag)
+  if (found === undefined) throw new ParseError(`Invalid .pmap: it needs a ${tag} section`)
   return found
 }
 
@@ -185,6 +214,11 @@ function decodeSection<T>(
     throw error
   }
 }
+
+const readInfo = (reader: BinaryReader): Pick<PmapMap, 'language' | 'description'> => ({
+  language: reader.str(reader.u16()),
+  description: reader.str(reader.u16())
+})
 
 function readChunks(reader: BinaryReader): Directory {
   const count = reader.u32()
