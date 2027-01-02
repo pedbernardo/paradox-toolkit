@@ -306,3 +306,41 @@ export type ComposeOptions = {
   /** Replace the waypoints of the source layout. */
   waypoints?: readonly OtbmWaypoint[]
 }
+
+/** A monster or an NPC of a spawn file, at its place on the map. */
+export type OtbmSpawnCreature = {
+  readonly kind: 'monster' | 'npc'
+  readonly name: string
+  readonly x: number
+  readonly y: number
+  /** How long it takes to come back; `null` when the file does not say. */
+  readonly seconds: number | null
+  /** From 0, north, clockwise; `null` when the file does not say. */
+  readonly direction: number | null
+  /** Attributes the reader does not model, as they were. */
+  readonly extra: Readonly<Record<string, string>>
+}
+
+export type OtbmSpawnArea = {
+  readonly x: number
+  readonly y: number
+  /** The floor of its creatures too. */
+  readonly z: number
+  /** -1 when the file does not say. */
+  readonly radius: number
+  readonly creatures: readonly OtbmSpawnCreature[]
+}
+
+/** What a house file says of a house; which tiles are of it is in the OTBM. */
+export type OtbmHouse = {
+  readonly id: number
+  readonly name: string
+  /** All 0 for none. */
+  readonly entry: { readonly x: number; readonly y: number; readonly z: number }
+  readonly rent: number
+  /** 0 for none. */
+  readonly townId: number
+  readonly guildhall: boolean
+  /** Attributes the reader does not model, as they were. */
+  readonly extra: Readonly<Record<string, string>>
+}
