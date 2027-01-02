@@ -66,3 +66,20 @@ export type TextCodecSuggestion = {
   /** Up to five strings decoded with the suggested codec. */
   readonly samples: readonly string[]
 }
+
+export type XmlElement = {
+  readonly name: string
+  readonly attributes: ReadonlyMap<string, string>
+  readonly children: XmlElement[]
+}
+
+export type XmlAttributes = Readonly<Record<string, string | number>>
+
+/** Compresses bytes with zlib's deflate, e.g. `deflateSync` of `node:zlib`. */
+export type Deflate = (data: Uint8Array) => Uint8Array | Promise<Uint8Array>
+
+/**
+ * Undoes `Deflate`. `size` is how many bytes must come out: stop past it, or a small hostile file
+ * could fill the memory. In Node: `(data, size) => inflateSync(data, { maxOutputLength: size })`.
+ */
+export type Inflate = (data: Uint8Array, size: number) => Uint8Array | Promise<Uint8Array>

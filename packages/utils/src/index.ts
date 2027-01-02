@@ -1,4 +1,5 @@
 export {
+  NODE_SPECIAL_BYTE,
   createBinaryReader,
   type BinaryReader,
   createEscapedBinaryReader,
@@ -25,12 +26,26 @@ export {
 export { createOutputBuffer } from './output-buffer.js'
 export { TEXT_CODECS, utf8, windows1250, windows1251, windows1252 } from './text-codec.js'
 export type {
+  Deflate,
   EscapedReaderOptions,
+  Inflate,
   OutputBuffer,
   OutputBufferOptions,
   TextCodec,
   TextCodecName,
   TextCodecSuggestion,
-  TextOptions
+  TextOptions,
+  XmlAttributes,
+  XmlElement
 } from './types.js'
 export { detectTextCodec } from './detect-text.js'
+export { crc32 } from './checksum.js'
+export { deflateWeb, inflateWeb } from './compression.js'
+export {
+  otherXmlAttributes,
+  readXml,
+  requiredXmlInteger,
+  writeXml,
+  xmlElement,
+  xmlInteger
+} from './xml.js'

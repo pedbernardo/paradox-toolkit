@@ -2,6 +2,13 @@ import { BufferOverflowError, ByteNotFoundError } from './errors.js'
 import { windows1252 } from './text-codec.js'
 import type { EscapedReaderOptions, TextCodec, TextOptions } from './types.js'
 
+/** The bytes that mark the nodes of an OTB or OTBM file. */
+export const NODE_SPECIAL_BYTE = {
+  START: 0xfe,
+  END: 0xff,
+  ESCAPE: 0xfd
+} as const
+
 export type BinaryReader = {
   u8(): number
   u16(): number
@@ -198,7 +205,7 @@ export function createEscapedSliceReader(
   bytes: Uint8Array,
   options: EscapedReaderOptions = {}
 ): EscapedSliceReader {
-  const escapeMarker = options.escapeMarker ?? 0xfd
+  const escapeMarker = options.escapeMarker ?? NODE_SPECIAL_BYTE.ESCAPE
   const text = options.text ?? windows1252
   let i = 0
   let windowEnd = bytes.length
@@ -267,7 +274,7 @@ export function createEscapedBinaryReader(
   source: ArrayBuffer | Uint8Array,
   options: EscapedReaderOptions = {}
 ): EscapedBinaryReader {
-  const escapeMarker = options.escapeMarker ?? 0xfd
+  const escapeMarker = options.escapeMarker ?? NODE_SPECIAL_BYTE.ESCAPE
   const text = options.text ?? windows1252
   const base = createBinaryReader(source, { text })
 
