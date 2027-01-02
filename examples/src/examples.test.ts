@@ -4,7 +4,7 @@ import { Otbm, compareOtbm } from '@paradoxlab/otbm'
 import { addTileWithComposer } from './otbm-compose.js'
 import { buildAssetPack } from './pack-build.js'
 import { drawStack, outfitPicture } from './pack-load.js'
-import { countItems, fromPmap, toPmap } from './pmap-convert.js'
+import { backToOtbm, countItems, fromPmap, toPmap } from './pmap-convert.js'
 import { sampleClient } from './sample-client.js'
 import { suggestCodec } from './otbm-detect-codec.js'
 import { setActionId } from './otbm-edit.js'
@@ -60,12 +60,8 @@ describe('pmap example runs against the sample map', () => {
     expect(countItems(read).get(4526)).toBe(6)
     expect(read.towns.map((town) => town.name)).toEqual(['Thais', 'Carlin'])
     expect(read.texts).toHaveLength(1)
-    expect(leftOut).toEqual([
-      'attribute:actionId: 1',
-      'contained-item: 1',
-      'house-tile: 1',
-      'map:description: 1'
-    ])
+    expect(leftOut).toEqual([])
+    expect((await toPmap(await backToOtbm(bytes))).bytes).toEqual(bytes)
   })
 })
 
