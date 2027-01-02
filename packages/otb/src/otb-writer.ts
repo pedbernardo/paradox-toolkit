@@ -1,6 +1,6 @@
-import { createOutputBuffer } from '@paradoxlab/utils'
+import { NODE_SPECIAL_BYTE, createOutputBuffer } from '@paradoxlab/utils'
 import type { OutputBuffer } from '@paradoxlab/utils'
-import { NODE_SPECIAL_BYTE, ROOT_NODE_ATTR, ITEM_GROUP, parseSchemaVersion } from './otb-config.js'
+import { ROOT_NODE_ATTR, ITEM_GROUP, parseSchemaVersion } from './otb-config.js'
 import { flagsToInt } from './otb-flags.js'
 import { ITEM_ATTRIBUTE } from './otb-attributes.js'
 import type { OtbItem, OtbWriteInput } from './types.js'

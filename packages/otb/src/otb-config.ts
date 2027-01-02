@@ -1,11 +1,5 @@
 import { ParseError } from '@paradoxlab/utils'
 
-export const NODE_SPECIAL_BYTE = {
-  START: 0xfe,
-  END: 0xff,
-  ESCAPE: 0xfd
-} as const
-
 export const ROOT_NODE_ATTR = 1
 export const OTB_VERSIONS = [1, 2, 3] as const
 
