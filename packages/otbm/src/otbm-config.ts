@@ -1,12 +1,6 @@
 import { ParseError } from '@paradoxlab/utils'
 import type { OtbmLimits } from './types.js'
 
-export const NODE_SPECIAL_BYTE = {
-  START: 0xfe,
-  END: 0xff,
-  ESCAPE: 0xfd
-} as const
-
 export const OTBM_NODE_TYPE = {
   WORLD_NODE: 0x00,
   MAP_DATA: 0x02,

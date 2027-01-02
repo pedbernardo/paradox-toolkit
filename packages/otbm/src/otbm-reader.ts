@@ -1,14 +1,8 @@
-import { ParseError, windows1252 } from '@paradoxlab/utils'
+import { NODE_SPECIAL_BYTE, ParseError, windows1252 } from '@paradoxlab/utils'
 import type { TextCodec } from '@paradoxlab/utils'
 import { ITEM_ATTRIBUTE_BY_ID } from './otbm-attributes.js'
 import type { AttributeReader } from './otbm-attributes.js'
-import {
-  NODE_SPECIAL_BYTE,
-  OTBM_ATTRIBUTE,
-  OTBM_NODE_TYPE,
-  checkFileSize,
-  resolveLimits
-} from './otbm-config.js'
+import { OTBM_ATTRIBUTE, OTBM_NODE_TYPE, checkFileSize, resolveLimits } from './otbm-config.js'
 import type {
   ItemForm,
   OtbmDiagnosticCode,

@@ -2,7 +2,7 @@ import { ParseError, createOutputBuffer, windows1252 } from '@paradoxlab/utils'
 import { checkFileSize, resolveLimits } from './otbm-config.js'
 import { collectDocument } from './otbm-document.js'
 import { OtbmEncodeError, createOtbmEncoder } from './otbm-writer.js'
-import { readOtbm, readOtbmSteps } from './otbm-stream.js'
+import { readOtbm, readOtbmSteps } from './otbm-reader.js'
 import type {
   OtbmDocument,
   OtbmOptions,

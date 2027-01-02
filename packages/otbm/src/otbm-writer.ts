@@ -1,6 +1,7 @@
+import { NODE_SPECIAL_BYTE } from '@paradoxlab/utils'
 import type { OutputBuffer } from '@paradoxlab/utils'
 import { ITEM_ATTRIBUTE_BY_KIND } from './otbm-attributes.js'
-import { NODE_SPECIAL_BYTE, OTBM_ATTRIBUTE, OTBM_NODE_TYPE, resolveLimits } from './otbm-config.js'
+import { OTBM_ATTRIBUTE, OTBM_NODE_TYPE, resolveLimits } from './otbm-config.js'
 import type {
   ItemForm,
   OtbmEncoder,

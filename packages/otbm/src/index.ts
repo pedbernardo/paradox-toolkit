@@ -3,8 +3,7 @@ export { OtbmEncodeError } from './otbm-writer.js'
 export { collectSourceLayout, composeOtbm } from './otbm-layout.js'
 export { upgradeOtbm } from './otbm-upgrade.js'
 export { compareOtbm } from './otbm-compare.js'
-export { readHouseXml, writeHouseXml } from './otbm-house-file.js'
-export { readSpawnXml, writeSpawnXml } from './otbm-spawn-file.js'
+export { readHouseXml, readSpawnXml, writeHouseXml, writeSpawnXml } from './otbm-xml-files.js'
 export {
   DEFAULT_OTBM_LIMITS,
   OTBM_HEADROOM,

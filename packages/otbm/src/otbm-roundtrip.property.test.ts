@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Otbm } from './otbm.js'
 import { mapSpec, specSource } from '../tests/support/otbm-arbitraries.js'
 import { compareOtbm } from './otbm-compare.js'
-import { readOtbm } from './otbm-stream.js'
+import { readOtbm } from './otbm-reader.js'
 import { drain, recorder } from '../tests/support/otbm-recorder.js'
 import { upgradeOtbm } from './otbm-upgrade.js'
 

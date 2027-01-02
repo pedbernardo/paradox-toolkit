@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Otbm } from './otbm.js'
 import { collectDocument } from './otbm-document.js'
-import { readOtbm } from './otbm-stream.js'
+import { readOtbm } from './otbm-reader.js'
 import {
   headerProps,
   mapBytes,

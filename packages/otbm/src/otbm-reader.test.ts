@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ParseError, windows1250, windows1252 } from '@paradoxlab/utils'
-import { readOtbm } from './otbm-stream.js'
+import { readOtbm } from './otbm-reader.js'
 import {
   headerProps,
   mapBytes,

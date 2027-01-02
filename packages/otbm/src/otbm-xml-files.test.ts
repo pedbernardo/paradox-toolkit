@@ -1,8 +1,7 @@
 import { utf8, windows1252 } from '@paradoxlab/utils'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { readHouseXml, writeHouseXml } from './otbm-house-file.js'
-import { readSpawnXml, writeSpawnXml } from './otbm-spawn-file.js'
+import { readHouseXml, readSpawnXml, writeHouseXml, writeSpawnXml } from './otbm-xml-files.js'
 import type { OtbmHouse, OtbmSpawnArea } from './types.js'
 
 const bytes = (source: string) => utf8.encode(source)

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFixture } from '@paradoxlab/fixtures'
-import { readHouseXml, writeHouseXml } from '../src/otbm-house-file.js'
-import { readSpawnXml, writeSpawnXml } from '../src/otbm-spawn-file.js'
 import { presentMaps } from './support/otbm-fixtures.js'
+import { readHouseXml, readSpawnXml, writeHouseXml, writeSpawnXml } from '../src/otbm-xml-files.js'
 
 describe('the files beside every fixture come back as they were', () => {
   for (const { id, house, spawn } of presentMaps()) {
