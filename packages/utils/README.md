@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/@paradoxlab/utils.svg)](https://www.npmjs.com/package/@paradoxlab/utils)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE)
 
-Shared primitives of the paradox-toolkit packages: cursor-based binary readers and writers, the escaped readers and output buffer of the OTB and OTBM formats, per-file text codecs, version feature flags and the typed errors.
+Shared primitives of the paradox-toolkit packages: cursor-based binary readers and writers, the escaped readers and output buffer of the OTB and OTBM formats, per-file text codecs, a small XML reader and writer, CRC-32, compression for browsers, version feature flags and the typed errors.
 
 ## Installation
 
@@ -51,6 +51,7 @@ The OTB and OTBM formats reserve 0xFE (node start) and 0xFF (node end); a data b
 
 - `createEscapedBinaryReader(source, { escapeMarker?, text? })` adds `escU8`, `escU16`, `escU32`, `escU64`, `escStr(n)`, `escBytes(n)` and `seekNodeBoundary` to the reader.
 - `createEscapedSliceReader(bytes, options)` reads windows of one buffer without allocating (`seekWindow(begin, end)`, then `u8`, `u16`, `u32`, `str`, `skip`, `rest()`).
+- `NODE_SPECIAL_BYTE` names the three bytes: `START`, `END` and `ESCAPE`.
 - `createOutputBuffer({ initialBytes?, text? })` is the writer side: raw and escaped writes (`escU8` … `escU64`, `escBytes`, `escStr` with a u16 length), `mark()` and `truncate(mark)` to drop a group, and `take()` to hand out what was written in chunks.
 
 ## Text codecs
@@ -65,6 +66,24 @@ Strings inside one file share one encoding. Every reader and writer that handles
 | `utf8` | Files written in UTF-8 |
 
 Each codec gives back the original bytes of a string that was not edited (`encode(decode(bytes))` is the identity, invalid UTF-8 included), and `encode` throws `UnencodableTextError` for a character the codec cannot represent (`canEncode` checks first). `detectTextCodec(strings)` suggests a codec for a file's raw strings, with a confidence and decoded samples.
+
+## XML
+
+For the files tools keep beside a binary one: elements and attributes, no text between them. `readXml(bytes, root, text?)` returns the root, or throws a `ParseError` with the line for a file that is broken, has another root, CDATA, or an attribute given twice. Without a codec it reads UTF-8, or windows-1252 when the bytes are not that.
+
+```ts
+import { readXml, requiredXmlInteger, writeXml, xmlElement } from '@paradoxlab/utils'
+
+const ids = readXml(bytes, 'houses').children.map((house) => requiredXmlInteger(house, 'houseid'))
+const file = writeXml(xmlElement('houses', {}, [xmlElement('house', { houseid: 1, name: 'A' })]))
+```
+
+`xmlInteger` gives `undefined` for an attribute that is not there, and `otherXmlAttributes(element, known)` the ones not named.
+
+## Checksum and compression
+
+- `crc32(bytes)`: the CRC-32 of zlib and PNG.
+- `deflateWeb` and `inflateWeb`: zlib's deflate over `CompressionStream`, for browsers and workers. `inflateWeb` stops past the size it is told, so a small hostile file cannot fill the memory.
 
 ## Versions
 

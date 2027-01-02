@@ -18,6 +18,41 @@ Until 1.0.0, the format may change in any release without a new version number: 
 npm install @paradoxlab/pmap
 ```
 
+## How it works
+
+An OTBM is a tree: to know anything of a tile, a program walks the nodes before it. A `.pmap` is a set of columns: one array with the x of every tile, one with the sid of every item, and so on. Reading one is filling arrays, and a server goes through them without an object per tile.
+
+```
+header      OTB lineage, size of the map, table of sections, CRC-32
+INFO        main language, description
+CHNK        which squares of 32 x 32 tiles there are, and how much is in each
+TILE ...    tiles and the items on them, in blocks of up to 4,096 squares
+TOWN        towns
+CONT        items inside other items
+HOUS SPWN NPCS                                       houses, spawns, NPCs
+DEPO TEXT DESC TELE ACTN UNIQ CHRG DOOR MOBI         what some items have, a list each
+LANG ...    translations, a section per language
+```
+
+| Choice | Why |
+|---|---|
+| Every item has a number, the contained ones after those on tiles | Whatever an item has points to one number, wherever it lies, and who draws the floor never meets what is in a chest |
+| What few items have is a list apart | The millions of items with nothing but a sid pay nothing for it, and a map without any has no section |
+| Each section is compressed on its own, and the tiles in blocks | About as small as one stream for the file, and a region could be read without the rest |
+| One order for everything | The same map gives the same file, so two can be compared |
+| A section it does not know is an error | A tool that skipped it would erase it when writing the map back |
+| Nothing derived, nothing of a running game | Two copies of a fact cannot disagree, and a map is not a saved game |
+
+The numbers behind these and what was rejected are in [ADR 0005](../../docs/adr/0005-pmap-format.md), and every byte is in [BINARY-FORMATS.md](../../docs/BINARY-FORMATS.md#pmap---our-map-format).
+
+| You want to | Use |
+|---|---|
+| Bring a map from an OTBM, or take it to one | `pmap import`, `pmap export`, or `fromOtbm`, `toOtbm` |
+| Load a map in a server or a renderer | `readPmap`, and the columns |
+| Look one item up | `marksOf`, `contentsOf`, `tileOf` |
+| Make or change a map from code | `createPmapBuilder`, `writePmap` |
+| Translate it | `pmap texts export`, `pmap texts import`, `textIn`, `nameIn` |
+
 ## From an OTBM
 
 ```bash
@@ -57,7 +92,7 @@ Left out, since a .pmap does not hold it:
 npx pmap export --map map.pmap --out map.otbm
 ```
 
-It writes `map.otbm`, and `map-spawn.xml` and `map-house.xml` beside it when the map has spawns or houses. All that an OTBM and its files can hold goes; **mobility**, the other languages and ranges of spawn time are told. `--language` picks which language to write, and `--names` and `--default-spawn-time` undo what they do when importing.
+It writes `map.otbm`, and `map-spawn.xml` and `map-house.xml` beside it when the map has spawns or houses. All that an OTBM and its files can hold goes; **mobility**, the other languages and ranges of spawn time are told. `--language` picks which language to write, `--otbm-version 3` writes an OTBM v3 instead of a v2, `--text` names its encoding, and `--names` and `--default-spawn-time` undo what they do when importing.
 
 ## What items have
 
@@ -144,7 +179,7 @@ A spawn is one monster on one tile, named by the id your server knows it by. The
 npx pmap spawns --map map.pmap --points spawns.json --out map-with-spawns.pmap
 ```
 
-They take the place of the ones the map had. From code, `withSpawns(map, spawns)` does the same, and `builder.spawn(...)` places them in a map being built. They are in `map.spawns`.
+They take the place of the ones the map had. From code, `withSpawns(map, spawns)` does the same, refusing a spawn where the map has no tile, and `builder.spawn(...)` places them in a map being built. They are in `map.spawns`.
 
 NPCs are in `map.npcs`, one to a tile, each with its id and maybe the way it faces: `builder.npc({ npc: 'alice', x: 1000, y: 1000, z: 7, direction: 'south' })`.
 
@@ -163,7 +198,7 @@ const { map, omissions, repeatedUniqueIds } = fromOtbm(otbmBytes, {
 const { otbm, spawns, houses } = toOtbm(map) // the last two are absent in a map without any
 ```
 
-Unique ids that more than one item has are kept, and listed in `repeatedUniqueIds`.
+Unique ids that more than one item has are kept, and listed in `repeatedUniqueIds`. [`examples/src/pmap-convert.ts`](../../examples/src/pmap-convert.ts) goes both ways, and runs in CI.
 
 ## Reading
 
@@ -187,7 +222,7 @@ for (let t = 0; t < tiles.count; t++) {
 }
 ```
 
-In a browser, pass `inflateWeb` instead. Compression is a parameter so the package brings no Node module along; `size` lets it stop a file that inflates past what it declared. `maxBytes` (1 GiB by default) is the most a map may take uncompressed.
+In a browser, pass `inflateWeb` instead, and `deflateWeb` to `writePmap`. Compression is a parameter so the package brings no Node module along; `size` lets it stop a file that inflates past what it declared. `maxBytes` (1 GiB by default) is the most a map may take uncompressed.
 
 A sid means something only within its OTB lineage, `map.lineage`: compare it with the one of your items (`checkCompatibility` of `@paradoxlab/backpack/load` does).
 

@@ -51,7 +51,7 @@ Git hooks (Lefthook): pre-commit runs `lint-staged` (oxfmt + oxlint --fix on sta
 ### Package graph
 
 ```
-@paradoxlab/backpack  → @paradoxlab/dat, @paradoxlab/otb, @paradoxlab/spr
+@paradoxlab/backpack  → @paradoxlab/dat, @paradoxlab/otb, @paradoxlab/spr, @paradoxlab/utils
 @paradoxlab/pmap      → @paradoxlab/utils; /convert and the CLI also → @paradoxlab/otb, @paradoxlab/otbm
 @paradoxlab/dat       → @paradoxlab/utils
 @paradoxlab/spr       → @paradoxlab/utils
@@ -78,6 +78,9 @@ tests/
   *.local.ts        # integration tests - require binary fixtures, never run in CI
 fixtures/           # binary test files (not committed - client files)
 ```
+
+- **A source file without the package prefix is an entry point** (`index.ts`, `cli.ts`, `convert.ts`, `load.ts`: what an import path or a command opens), or `types.ts`; `<name>-*.ts` is implementation. `utils` has no prefixes.
+- **`utils` takes what knows nothing of one format in particular** (bytes, text, XML, checksums, compression), even with a single consumer. What only one format needs stays in its package.
 
 ### Factory pattern
 
