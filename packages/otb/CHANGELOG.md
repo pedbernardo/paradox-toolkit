@@ -1,5 +1,13 @@
 # @paradoxlab/otb
 
+## 0.3.1
+
+### Patch Changes
+
+- 8834516: Take the CRC-32, the compression for browsers and the node bytes from `@paradoxlab/utils`, instead of a copy of each.
+- Updated dependencies [8834516]
+  - @paradoxlab/utils@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes

@@ -1,5 +1,16 @@
 # @paradoxlab/otbm
 
+## 0.5.0
+
+### Minor Changes
+
+- 8834516: `readSpawnXml` and `readHouseXml` refuse an attribute given twice, where the last one used to be taken without a word.
+
+### Patch Changes
+
+- Updated dependencies [8834516]
+  - @paradoxlab/utils@0.4.0
+
 ## 0.4.0
 
 ### Minor Changes

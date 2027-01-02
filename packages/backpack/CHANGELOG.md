@@ -1,5 +1,17 @@
 # @paradoxlab/backpack
 
+## 0.2.1
+
+### Patch Changes
+
+- 8834516: Take the CRC-32, the compression for browsers and the node bytes from `@paradoxlab/utils`, instead of a copy of each.
+- Updated dependencies [8834516]
+- Updated dependencies [8834516]
+  - @paradoxlab/otb@0.3.1
+  - @paradoxlab/utils@0.4.0
+  - @paradoxlab/dat@0.2.2
+  - @paradoxlab/spr@0.2.2
+
 ## 0.2.0
 
 ### Minor Changes

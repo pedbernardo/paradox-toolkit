@@ -1,5 +1,20 @@
 # @paradoxlab/pmap
 
+## 0.7.0
+
+### Minor Changes
+
+- 8834516: `withSpawns` throws for a spawn where the map has no tile, as the command line already did. A file with a town off the map is refused with the message every other place has.
+
+### Patch Changes
+
+- Updated dependencies [8834516]
+- Updated dependencies [8834516]
+- Updated dependencies [8834516]
+  - @paradoxlab/otb@0.3.1
+  - @paradoxlab/utils@0.4.0
+  - @paradoxlab/otbm@0.5.0
+
 ## 0.6.0
 
 ### Minor Changes
